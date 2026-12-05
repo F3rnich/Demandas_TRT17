@@ -80,6 +80,12 @@
    "a": true
   },
   {
+   "id": 1057765,
+   "c": "Atos da Presidência/Administração/Anos Anteriores/2017",
+   "t": "docs",
+   "a": true
+  },
+  {
    "id": 1087921,
    "c": "Atos da Presidência/Diretoria-Geral/2025",
    "t": "docs",
@@ -122,8 +128,20 @@
    "a": true
   },
   {
+   "id": 1128072,
+   "c": "Atos da Presidência/Presidência/2022",
+   "t": "docs",
+   "a": true
+  },
+  {
    "id": 1132075,
    "c": "Atos da Presidência/Presidência/2024",
+   "t": "docs",
+   "a": true
+  },
+  {
+   "id": 1120764,
+   "c": "Atos da Presidência/Presidência/Anos Anteriores/2018",
    "t": "docs",
    "a": true
   },
@@ -192,6 +210,12 @@
    "c": "Resoluções Administrativas/2026",
    "t": "docs",
    "a": false
+  },
+  {
+   "id": 1055921,
+   "c": "Resoluções Administrativas/2020",
+   "t": "docs",
+   "a": true
   },
   {
    "id": 1151288,
