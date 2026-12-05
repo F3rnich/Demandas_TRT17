@@ -577,7 +577,7 @@ RX_CONCRETO = re.compile(r"^\W*(?:"
     r"referenda\w*|aceita\w*|averba\w*|declara\w* (?:vag|vac)|vac[aâ]ncia|promo(?:ve|[cç][aã]o)\b|abono|"
     r"gabarito|resultado|calend[aá]rio de correi|edital|lista d|rela[cç][aã]o d[oe]s|autoriza a elimina|aprova (?:a|o) (?:escala|relat[oó]rio|calend|lista)|"
     r"retifica\w*|republica\w*|torna sem efeito|faz cessar|cessa\w*|exclui\w*|inclui\w* (?:o|a|os|as)? ?(?:servidor|magistrad|ju[ií]z)|"
-    r"determina\w*\s+(?:a\s+)?redistribui|participa\w*|estabelece\w*\s+a\s+escala|comunica\w*|aprova\w*\s+(?:a|as|o|os)\s+(?:remo[cç]|promo[cç]|lota[cç]|indica[cç]|designa)|lista tr[ií]plice|licen[cç]a (?:para|m[eé]dica|capacita)|afastamento d"
+    r"determina\w*\s+(?:a\s+)?redistribui|participa\w*|estabelece\w*\s+a\s+escala|comunica\w*|aprova\w*\s+(?:a|as|o|os)\s+(?:remo[cç]|promo[cç]|lota[cç]|indica[cç]|designa)|lista tr[ií]plice|licen[cç]a (?:para|m[eé]dica|capacita)|afastamento d|autoriza\w*\s+(?:para\s+)?(?:\w+\s+){0,4}?resid\w*\s+fora"
     r")", re.I)
 # termos de norma geral (para descrições do portal, onde o verbo não abre o texto)
 RX_GERAL = re.compile(r"\b(?:regulament\w*|institu\w*|disp[oõ]e(?:m)? sobre|disciplin\w*|normatiz\w*|estabelece\w*\s+(?:normas|crit[eé]rios|regras|diretrizes|procedimentos)|"
@@ -600,6 +600,7 @@ def natureza(tipo, texto, livre=False):
     t = re.sub(r"^\s*(?:o|a)\s+(?:presidente|desembargador\w*|tribunal)[^,]{0,120},\s*", "", texto or "", flags=re.I)  # "O Presidente..., no uso..., resolve"
     t = re.sub(r"^\s*(?:ad referendum[^,]*,\s*)", "", t, flags=re.I)
     t = re.sub(r"^\s*(?:republica[cç][aã]o|retifica[cç][aã]o|errata)\s*[-–:]\s*", "", t, flags=re.I)   # "Republicação - Altera o Ato..."
+    t = re.sub(r"^\s*\((?:republicad|retificad)[^)]{0,80}\)\s*[-–:]?\s*", "", t, flags=re.I)        # "(Republicado por erro material) - Altera..."
     return "e" if RX_CONCRETO.search(t[:220]) else "g"
 
 # ---------------------------------------------------------------- temas (dicionário editável em temas_atos.json)
