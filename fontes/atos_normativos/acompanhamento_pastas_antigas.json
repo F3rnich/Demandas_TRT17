@@ -139,6 +139,56 @@
    "por_id": 8144222,
    "desde": "2026-09-30",
    "ate": "2027-09-30"
+  },
+  {
+   "ref": "ATO 3/2024",
+   "pastas": [
+    "Atos da Presidência/Presidência/2024"
+   ],
+   "por": "ATO TRT 17ª PRESI Nº 98/2026 - Altera o ATO TRT 17ª PRESI Nº 03/2024 e o ATO TRT 17ª PRESI Nº 04/2024, que tratam dos co",
+   "por_id": 8908794,
+   "desde": "2026-12-01",
+   "ate": "2027-12-01"
+  },
+  {
+   "ref": "ATO 4/2024",
+   "pastas": [
+    "Atos da Presidência/Presidência/2024"
+   ],
+   "por": "ATO TRT 17ª PRESI Nº 98/2026 - Altera o ATO TRT 17ª PRESI Nº 03/2024 e o ATO TRT 17ª PRESI Nº 04/2024, que tratam dos co",
+   "por_id": 8908794,
+   "desde": "2026-12-01",
+   "ate": "2027-12-01"
+  },
+  {
+   "ref": "ATO 12/2025",
+   "pastas": [
+    "Atos da Presidência/Gestão de Pessoas/2025"
+   ],
+   "por": "ATO TRT 17.ª PRESI Nº 21/2026 (CONSOLIDADO) - Regulamenta a modalidade de teletrabalho no âmbito do Tribunal Regional do",
+   "por_id": 8928809,
+   "desde": "2026-12-02",
+   "ate": "2027-12-02"
+  },
+  {
+   "ref": "ATO 3/2024",
+   "pastas": [
+    "Atos da Presidência/Presidência/2024"
+   ],
+   "por": "ATO TRT 17ª PRESI Nº 97/2026 (Republicado por erro material) - Altera o ATO TRT 17ª PRESI Nº 03/2024 e o ATO TRT 17ª PRE",
+   "por_id": 8967457,
+   "desde": "2026-12-04",
+   "ate": "2027-12-04"
+  },
+  {
+   "ref": "ATO 4/2024",
+   "pastas": [
+    "Atos da Presidência/Presidência/2024"
+   ],
+   "por": "ATO TRT 17ª PRESI Nº 97/2026 (Republicado por erro material) - Altera o ATO TRT 17ª PRESI Nº 03/2024 e o ATO TRT 17ª PRE",
+   "por_id": 8967457,
+   "desde": "2026-12-04",
+   "ate": "2027-12-04"
   }
  ],
  "visitas": {
@@ -148,7 +198,7 @@
   "Resoluções Administrativas/2023": "2026-11-07",
   "Resoluções Administrativas/2024": "2026-11-28",
   "Resoluções Administrativas/2025": "2026-11-21",
-  "Resoluções Administrativas/2026": "2026-11-28",
+  "Resoluções Administrativas/2026": "2026-12-05",
   "Resoluções Administrativas/Anos Anteriores/1994": "2026-10-29",
   "Resoluções Administrativas/Anos Anteriores/1995": "2026-10-29",
   "Resoluções Administrativas/Anos Anteriores/1996": "2026-10-29",
@@ -179,51 +229,51 @@
   "Portarias/Diretoria-Geral/2021": "2026-10-29",
   "Portarias/Diretoria-Geral/2022": "2026-10-29",
   "Portarias/Diretoria-Geral/2023": "2026-10-29",
-  "Portarias/Diretoria-Geral/2024": "2026-11-21",
-  "Portarias/Diretoria-Geral/2025": "2026-11-21",
-  "Portarias/Diretoria-Geral/2026": "2026-11-28",
+  "Portarias/Diretoria-Geral/2024": "2026-12-05",
+  "Portarias/Diretoria-Geral/2025": "2026-12-05",
+  "Portarias/Diretoria-Geral/2026": "2026-12-05",
   "Portarias/Presidência/2020": "2026-10-29",
   "Portarias/Presidência/2021": "2026-10-29",
   "Portarias/Presidência/2022": "2026-10-29",
   "Portarias/Presidência/2023": "2026-10-29",
   "Portarias/Presidência/2024": "2026-10-29",
   "Portarias/Presidência/2025": "2026-10-29",
-  "Portarias/Presidência/2026": "2026-11-28",
+  "Portarias/Presidência/2026": "2026-12-05",
   "Atos da Presidência/Administração/2020": "2026-11-07",
   "Atos da Presidência/Administração/2021": "2026-11-14",
   "Atos da Presidência/Administração/2022": "2026-11-21",
   "Atos da Presidência/Administração/2023": "2026-11-28",
-  "Atos da Presidência/Administração/2024": "2026-10-29",
+  "Atos da Presidência/Administração/2024": "2026-12-05",
   "Atos da Presidência/Administração/2025": "2026-11-28",
-  "Atos da Presidência/Administração/2026": "2026-11-28",
+  "Atos da Presidência/Administração/2026": "2026-12-05",
   "Atos da Presidência/Corregedoria/2020": "2026-10-29",
   "Atos da Presidência/Corregedoria/2021": "2026-10-29",
   "Atos da Presidência/Corregedoria/2022": "2026-10-29",
   "Atos da Presidência/Corregedoria/2023": "2026-10-29",
   "Atos da Presidência/Corregedoria/2024": "2026-10-29",
   "Atos da Presidência/Corregedoria/2025": "2026-11-28",
-  "Atos da Presidência/Corregedoria/2026": "2026-11-28",
+  "Atos da Presidência/Corregedoria/2026": "2026-12-05",
   "Atos da Presidência/Diretoria-Geral/2020": "2026-10-29",
-  "Atos da Presidência/Diretoria-Geral/2021": "2026-11-21",
+  "Atos da Presidência/Diretoria-Geral/2021": "2026-12-05",
   "Atos da Presidência/Diretoria-Geral/2022": "2026-10-29",
   "Atos da Presidência/Diretoria-Geral/2023": "2026-10-29",
-  "Atos da Presidência/Diretoria-Geral/2024": "2026-10-29",
+  "Atos da Presidência/Diretoria-Geral/2024": "2026-12-05",
   "Atos da Presidência/Diretoria-Geral/2025": "2026-11-28",
-  "Atos da Presidência/Diretoria-Geral/2026": "2026-11-28",
+  "Atos da Presidência/Diretoria-Geral/2026": "2026-12-05",
   "Atos da Presidência/Gestão de Pessoas/2020": "2026-10-29",
   "Atos da Presidência/Gestão de Pessoas/2021": "2026-10-29",
   "Atos da Presidência/Gestão de Pessoas/2022": "2026-11-28",
   "Atos da Presidência/Gestão de Pessoas/2023": "2026-10-29",
-  "Atos da Presidência/Gestão de Pessoas/2024": "2026-10-29",
-  "Atos da Presidência/Gestão de Pessoas/2025": "2026-11-28",
-  "Atos da Presidência/Gestão de Pessoas/2026": "2026-11-28",
+  "Atos da Presidência/Gestão de Pessoas/2024": "2026-12-05",
+  "Atos da Presidência/Gestão de Pessoas/2025": "2026-12-05",
+  "Atos da Presidência/Gestão de Pessoas/2026": "2026-12-05",
   "Atos da Presidência/Presidência/2020": "2026-10-29",
   "Atos da Presidência/Presidência/2021": "2026-10-29",
   "Atos da Presidência/Presidência/2022": "2026-10-29",
   "Atos da Presidência/Presidência/2023": "2026-11-14",
   "Atos da Presidência/Presidência/2024": "2026-11-07",
-  "Atos da Presidência/Presidência/2025": "2026-11-21",
-  "Atos da Presidência/Presidência/2026": "2026-11-28",
+  "Atos da Presidência/Presidência/2025": "2026-12-05",
+  "Atos da Presidência/Presidência/2026": "2026-12-05",
   "Portarias/Diretoria-Geral/Anteriores/2015": "2026-10-29",
   "Portarias/Diretoria-Geral/Anteriores/2016": "2026-10-29",
   "Portarias/Diretoria-Geral/Anteriores/2017": "2026-10-29",
@@ -250,7 +300,7 @@
   "Atos da Presidência/Diretoria-Geral/Anos Anteriores/2017": "2026-10-29",
   "Atos da Presidência/Diretoria-Geral/Anos Anteriores/2018": "2026-10-29",
   "Atos da Presidência/Diretoria-Geral/Anos Anteriores/2019": "2026-10-29",
-  "Atos da Presidência/Gestão de Pessoas/Anos anteriores - Atos COGEP-PRESI/2013": "2026-10-29",
+  "Atos da Presidência/Gestão de Pessoas/Anos anteriores - Atos COGEP-PRESI/2013": "2026-12-05",
   "Atos da Presidência/Gestão de Pessoas/Anos anteriores - Atos COGEP-PRESI/2014": "2026-10-29",
   "Atos da Presidência/Gestão de Pessoas/Anos anteriores - Atos COGEP-PRESI/2015": "2026-10-29",
   "Atos da Presidência/Gestão de Pessoas/Anos anteriores - Atos COGEP-PRESI/2016": "2026-10-29",
@@ -269,7 +319,7 @@
   "Atos da Presidência/Presidência/Anos Anteriores/2008": "2026-10-29",
   "Atos da Presidência/Presidência/Anos Anteriores/2009": "2026-10-29",
   "Atos da Presidência/Presidência/Anos Anteriores/2010": "2026-10-29",
-  "Atos da Presidência/Presidência/Anos Anteriores/2011": "2026-11-21",
+  "Atos da Presidência/Presidência/Anos Anteriores/2011": "2026-12-05",
   "Atos da Presidência/Presidência/Anos Anteriores/2012": "2026-10-29",
   "Atos da Presidência/Presidência/Anos Anteriores/2013": "2026-10-29",
   "Atos da Presidência/Presidência/Anos Anteriores/2014": "2026-10-29",
@@ -279,6 +329,6 @@
   "Atos da Presidência/Presidência/Anos Anteriores/2018": "2026-10-29",
   "Atos da Presidência/Presidência/Anos Anteriores/2019": "2026-10-29"
  },
- "atualizado_em": "2026-11-28",
+ "atualizado_em": "2026-12-05",
  "_leia": "Acompanhamento das pastas de anos anteriores (incorpora_coleta_site.py). pendencias: atos antigos alterados/revogados por atos novos, cuja pasta é revista até sair o compilado/consolidado/marcação (ou 365 dias). visitas: última vez que cada pasta antiga foi lida (29/10/2026 = coleta completa); o rodízio escolhe as menos recentes, priorizando as que mais recebem documentos tardios."
 }
