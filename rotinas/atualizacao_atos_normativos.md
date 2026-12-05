@@ -1,4 +1,7 @@
-# Rotina semanal — atualização dos atos normativos (modo assistido, sábados)
+# Rotina quinzenal — atualização dos atos normativos (modo assistido, sábado sim, sábado não)
+
+> **Desde 05/12/2026 a coleta é QUINZENAL** (decisão do Leo). Nada no incremento depende do intervalo: as pastas do ano corrente são lidas inteiras.
+> Para manter o ciclo de ~2 meses das pastas antigas, o rodízio passou a 6 "ativas" + 2 "quietas" por coleta. Onde abaixo se lê "semana", leia "coleta".
 
 > **Desde 31/10/2026 a coleta é ASSISTIDA.** Na execução automática de 31/10 o firewall do portal bloqueou o 1º pedido (HTTP 202).
 > A tarefa agendada (sábados ~9h53) agora só manda um lembrete ao Leo; ela não acessa o portal.

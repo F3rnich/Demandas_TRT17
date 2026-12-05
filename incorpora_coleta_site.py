@@ -29,8 +29,8 @@ import sys
 BASE = "fontes/atos_normativos/legislacao_trt17_site.json"
 ACOMP = "fontes/atos_normativos/acompanhamento_pastas_antigas.json"
 SEMANA = "fontes/atos_normativos/alvos_semana.json"
-RODIZIO = 3            # pastas antigas "ativas" (já receberam documento tardio desde 2026) por semana no rodízio
-RODIZIO_QUIETAS = 1    # e pastas antigas sem histórico de documento tardio
+RODIZIO = 6            # pastas antigas "ativas" (já receberam documento tardio desde 2026) por coleta no rodízio (coleta quinzenal desde 05/12/2026)
+RODIZIO_QUIETAS = 2    # e pastas antigas sem histórico de documento tardio
 MAX_PEND = 6           # teto de pastas pendentes por semana (as menos visitadas e de pendência mais recente primeiro)
 PRAZO_PEND = 365       # dias que uma pendência fica aberta sem compilado
 RAIZ = 1015014
