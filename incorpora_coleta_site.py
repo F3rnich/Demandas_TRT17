@@ -32,6 +32,7 @@ SEMANA = "fontes/atos_normativos/alvos_semana.json"
 RODIZIO = 6            # pastas antigas "ativas" (já receberam documento tardio desde 2026) por coleta no rodízio (coleta quinzenal desde 05/12/2026)
 RODIZIO_QUIETAS = 2    # e pastas antigas sem histórico de documento tardio
 MAX_PEND = 6           # teto de pastas pendentes por semana (as menos visitadas e de pendência mais recente primeiro)
+INTERVALO = 14         # dias entre coletas (quinzenal desde 05/12/2026)
 PRAZO_PEND = 365       # dias que uma pendência fica aberta sem compilado
 RAIZ = 1015014
 ANO = re.compile(r"^(19|20)\d\d$")
@@ -295,7 +296,7 @@ def main():
         ps = [{"id": i, "c": a["_rotulos"][str(i)], "t": "docs", "a": i in ant} for i in a["docs"]]
         ps += [{"id": i, "c": a["_rotulos"][str(i)], "t": "mae", "a": False} for i in a["maes"] if i not in set(a["docs"]) and "/" in a["_rotulos"][str(i)]]   # raiz da seção carrega antes do favorito
         ps.sort(key=lambda p: (p["c"].split("/")[0], p["a"], p["c"]))
-        saida = {"semana": hoje.isoformat(), "pastas": ps}
+        saida = {"semana": (hoje + dt.timedelta(days=INTERVALO)).isoformat(), "gerado_em": hoje.isoformat(), "pastas": ps}   # "semana" = data prevista da próxima coleta
         with open(SEMANA, "w", encoding="utf-8") as f:
             json.dump(saida, f, ensure_ascii=False, indent=1)
         print(f"{SEMANA}: {len(ps)} pastas ({sum(p['t'] == 'docs' for p in ps)} com documentos, {len(ant)} de anos anteriores)")
