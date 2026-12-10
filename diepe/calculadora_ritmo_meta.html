@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Calculadora de ritmo para meta · DIEPE · TRT-17</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+  :root{
+    --ink:#14232b; --ink-2:#3d5059; --ink-3:#6b7d85;
+    --paper:#eef1ec; --paper-2:#f7f8f4; --line:rgba(20,35,43,.14);
+    --petrol:#0e5a63; --petrol-2:#0a434a; --amber:#c98a1b;
+    --ok:#2e7d4f; --warn:#b7791f; --bad:#b03a2e;
+    --mono:'IBM Plex Mono',ui-monospace,monospace; --sans:'IBM Plex Sans',system-ui,sans-serif; --serif:'Fraunces',serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#d5dcd6;font-family:var(--sans);color:var(--ink);font-size:15px}
+  .page{max-width:1180px;margin:0 auto;min-height:100vh;box-shadow:0 0 0 1px var(--line);background-color:var(--paper);
+    background-image:linear-gradient(rgba(14,90,99,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(14,90,99,.05) 1px,transparent 1px);background-size:24px 24px;padding-bottom:70px}
+  header{padding:34px 40px 22px;border-bottom:2px solid var(--line)}
+  .eyebrow{font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--petrol);margin:0 0 10px}
+  h1{font-family:var(--serif);font-weight:700;font-size:32px;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--ink-2);margin:8px 0 0;line-height:1.5;max-width:780px}
+  main{padding:24px 40px;display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:28px;align-items:start}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  @media(max-width:640px){header,main{padding-left:18px;padding-right:18px}}
+
+  .panel{background:var(--paper-2);box-shadow:0 2px 8px rgba(20,35,43,.12);border-top:3px solid var(--ink);padding:18px 18px 20px}
+  .panel h2{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;margin:0 0 14px;color:var(--ink)}
+  label{display:block;font:500 12px/1.3 var(--sans);color:var(--ink-2);margin:12px 0 5px}
+  input,select,textarea{width:100%;font:14px/1.3 var(--mono);padding:8px 9px;border:1px solid rgba(20,35,43,.3);border-radius:2px;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--petrol);outline-offset:0}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .row3 input{font-size:12px;padding:8px 4px}
+  .row,.row3{min-width:0}
+  .chk{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--ink-2);margin-top:12px}
+  .chk input{width:auto;margin-top:2px}
+  .note{font-size:12.5px;line-height:1.5;color:var(--ink-2);background:rgba(201,138,27,.09);border-left:3px solid var(--amber);padding:8px 10px;margin-top:14px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  button{font:500 12px/1 var(--mono);padding:9px 12px;border:1px solid var(--petrol);background:var(--petrol);color:#fff;border-radius:2px;cursor:pointer}
+  button.sec{background:transparent;color:var(--petrol)}
+  button:hover{background:var(--petrol-2);color:#fff}
+  button:focus-visible{outline:2px dashed var(--petrol-2);outline-offset:2px}
+
+  .tabs{display:flex;gap:0;margin-bottom:-2px}
+  .tab{font:500 12px/1 var(--mono);padding:10px 14px;border:1px solid var(--line);border-bottom:none;background:rgba(247,248,244,.6);color:var(--ink-2);cursor:pointer;border-radius:3px 3px 0 0}
+  .tab.on{background:var(--paper-2);color:var(--ink);border-color:rgba(20,35,43,.25);font-weight:600}
+  .tab:hover{background:var(--paper-2);color:var(--ink)}
+  .view{display:none}.view.on{display:block}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:#fff;border:1px solid var(--line);padding:12px 14px}
+  .kpi .l{font:500 10.5px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+  .kpi .v{font:600 25px/1.15 var(--mono);margin-top:6px;color:var(--ink)}
+  .kpi .s{font-size:12px;color:var(--ink-2);margin-top:4px;line-height:1.35}
+  .verdict{padding:12px 14px;border-left:4px solid var(--ink-3);background:#fff;margin-bottom:16px;line-height:1.5}
+  .verdict.ok{border-color:var(--ok)}.verdict.warn{border-color:var(--warn)}.verdict.bad{border-color:var(--bad)}
+  .verdict b{font-weight:600}
+  .bars{background:#fff;border:1px solid var(--line);padding:12px 14px}
+  .bars h3{font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:0 0 10px}
+  .bar{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;font-size:12.5px;margin:7px 0}
+  .bar .t{height:14px;background:rgba(20,35,43,.06);position:relative}
+  .bar .f{position:absolute;left:0;top:0;bottom:0;background:var(--petrol)}
+  .bar .f.need{background:var(--amber)}
+  .bar .n{font:500 12px/1 var(--mono);text-align:right}
+  .formula{font:12px/1.55 var(--mono);color:var(--ink-2);margin-top:14px;white-space:pre-wrap}
+
+  table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
+  th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th{font:600 10.5px/1.2 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);cursor:pointer;user-select:none;position:sticky;top:0;background:#fff}
+  th:first-child,td:first-child{text-align:left}
+  td{font-family:var(--mono)}
+  .tw{max-height:560px;overflow:auto;border:1px solid var(--line)}
+  .pill{display:inline-block;font:600 10px/1 var(--mono);padding:4px 7px;border-radius:10px;color:#fff;letter-spacing:.03em}
+  .pill.ok{background:var(--ok)}.pill.warn{background:var(--warn)}.pill.bad{background:var(--bad)}.pill.na{background:var(--ink-3)}
+  .err{color:var(--bad);font-size:12.5px;margin-top:8px;white-space:pre-wrap}
+  .muted{color:var(--ink-3);font-size:12.5px}
+
+  .diepe-hub-back{position:fixed;left:16px;bottom:16px;z-index:999;display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;text-decoration:none;font:500 11px/1 var(--mono);letter-spacing:.1em;padding:10px 14px}
+  .diepe-hub-back:hover{background:var(--petrol)}
+  @media print{.diepe-hub-back,.btns,.tabs{display:none}}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <p class="eyebrow">DIEPE · Ferramentas · Metas</p>
+  <h1>Calculadora de ritmo para meta</h1>
+  <p class="sub">Projeta o indicador ao fim da apuração mantido o ritmo atual e calcula quanto falta por semana para cumprir a meta. Funciona para uma unidade ou para uma tabela colada com várias. Os números ficam só no seu navegador.</p>
+</header>
+
+<main>
+  <section class="panel" aria-labelledby="h-param">
+    <h2 id="h-param">Parâmetros</h2>
+    <label for="preset">Indicador</label>
+    <select id="preset">
+      <option value="m1">Meta 1 · Julgar mais do que distribuídos (IPJ)</option>
+      <option value="m2">Meta 2 · Julgar processos antigos</option>
+      <option value="m3">Meta 3 · Índice de conciliação</option>
+      <option value="m5">Meta 5 · Taxa de congestionamento</option>
+      <option value="custom">Outro indicador (razão numerador ÷ denominador)</option>
+    </select>
+
+    <div class="row3">
+      <div><label for="dIni">Início da apuração</label><input type="date" id="dIni"></div>
+      <div><label for="dBase">Dados até</label><input type="date" id="dBase"></div>
+      <div><label for="dFim">Fim da apuração</label><input type="date" id="dFim"></div>
+    </div>
+
+    <div class="row">
+      <div><label for="meta">Meta (%)</label><input id="meta" inputmode="decimal"></div>
+      <div><label for="sentido">Cumpre quando o índice for</label>
+        <select id="sentido"><option value="ge">maior ou igual à meta</option><option value="le">menor ou igual à meta</option></select></div>
+    </div>
+
+    <div id="boxRazao">
+      <div class="row">
+        <div><label for="lblN">Nome do numerador</label><input id="lblN"></div>
+        <div><label for="lblD">Nome do denominador</label><input id="lblD"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="dCresce"> <span>O denominador continua crescendo até o fim da apuração, no ritmo atual. Desmarque quando o universo é fixo, como na Meta 2.</span></label>
+    </div>
+
+    <div class="note" id="nota"></div>
+    <p class="muted" style="margin-top:12px">Ritmo = acumulado ÷ semanas decorridas desde o início da apuração. Semanas corridas, sem descontar feriados e recesso.</p>
+  </section>
+
+  <section>
+    <div class="tabs" role="tablist">
+      <button class="tab on" role="tab" data-v="uma" aria-selected="true">Uma unidade</button>
+      <button class="tab" role="tab" data-v="lote" aria-selected="false">Várias unidades (tabela)</button>
+    </div>
+
+    <div class="panel view on" id="v-uma">
+      <h2>Números acumulados no período</h2>
+      <div id="campos1" class="row"></div>
+      <div class="btns">
+        <button class="sec" id="exemplo">Carregar exemplo (TRT-17, Meta 1, out/2026)</button>
+      </div>
+      <div class="err" id="err1"></div>
+      <div id="out1" style="margin-top:18px"></div>
+    </div>
+
+    <div class="panel view" id="v-lote">
+      <h2>Tabela colada</h2>
+      <p class="muted" id="loteAjuda"></p>
+      <textarea id="lote" rows="8" spellcheck="false"></textarea>
+      <div class="btns">
+        <button id="calcLote">Calcular</button>
+        <button class="sec" id="csv">Baixar resultado (CSV)</button>
+      </div>
+      <div class="err" id="err2"></div>
+      <div id="out2" style="margin-top:16px"></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<a href="index.html" class="diepe-hub-back" aria-label="Voltar ao hub da DIEPE"><span>&#9666;</span><span>HUB DIEPE</span></a>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var nf0=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
+var nf1=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1,minimumFractionDigits:1});
+var nf2=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2,minimumFractionDigits:2});
+function pct(x){return isFinite(x)?nf2.format(x*100)+'%':'–';}
+function num(x){return isFinite(x)?nf0.format(Math.round(x)):'–';}
+
+var PRESETS={
+  m1:{tipo:'razao',meta:'100',sentido:'ge',N:'Julgados',D:'Distribuídos',cresce:true,
+      nota:'IPJ = julgados ÷ distribuídos × 100, só processos de conhecimento. Confira no glossário do ano as exclusões (suspensos, sobrestados e dessobrestados). A cláusula de barreira (TCLC) não entra neste cálculo.'},
+  m2:{tipo:'razao',meta:'94',sentido:'ge',N:'Julgados do universo',D:'Universo da meta',cresce:false,
+      nota:'Universo fixo: processos distribuídos até o ano de corte e pendentes no início da apuração. Use 94% para a Meta 2.1 e 99% para a Meta 2.2, ou o percentual do glossário vigente.'},
+  m3:{tipo:'razao',meta:'31,51',sentido:'ge',N:'Conciliações',D:'Solucionados',cresce:true,
+      nota:'Índice de conciliação = conciliações ÷ processos solucionados × 100 (1º grau). O cálculo supõe que o total de solucionados segue no ritmo atual e que o acréscimo vem de converter solucionados em acordos.'},
+  m5:{tipo:'tc',meta:'38,16',sentido:'le',
+      nota:'TC = pendentes ÷ (pendentes + baixados). Na Meta 5 da JT a taxa é líquida (sem suspensos e sobrestados) e exclui execuções fiscais: informe os números já nesse recorte. Casos novos servem para projetar quanto o acervo ainda vai crescer.'},
+  custom:{tipo:'razao',meta:'',sentido:'ge',N:'Numerador',D:'Denominador',cresce:true,
+      nota:'Para índices na forma numerador ÷ denominador. Com "menor ou igual", a calculadora mostra o máximo que o numerador pode acumular por semana sem estourar o limite.'}
+};
+
+// ---------- datas ----------
+function today(){var d=new Date();d.setHours(0,0,0,0);return d;}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function parseDate(s){if(!s)return null;var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
+(function initDates(){
+  var t=today();
+  $('dIni').value=t.getFullYear()+'-01-01';
+  $('dBase').value=iso(t);
+  $('dFim').value=t.getFullYear()+'-12-19';
+})();
+
+function parseNum(s){
+  if(s==null)return NaN;
+  s=String(s).trim().replace(/\s|%/g,'');
+  if(s==='')return NaN;
+  // pt-BR: ponto = milhar, vírgula = decimal
+  if(s.indexOf(',')>=0){s=s.replace(/\./g,'').replace(',','.');}
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s)){s=s.replace(/\./g,'');}
+  return Number(s);
+}
+
+function cfg(){
+  var p=PRESETS[$('preset').value];
+  var ini=parseDate($('dIni').value),base=parseDate($('dBase').value),fim=parseDate($('dFim').value);
+  var errs=[];
+  if(!ini||!base||!fim)errs.push('Preencha as três datas.');
+  else{
+    if(base<ini)errs.push('"Dados até" é anterior ao início da apuração.');
+    if(fim<base)errs.push('O fim da apuração é anterior à data dos dados.');
+  }
+  var meta=parseNum($('meta').value)/100;
+  if(!isFinite(meta)||meta<0)errs.push('Informe a meta em %.');
+  var semDec=ini&&base?((base-ini)/864e5+1)/7:NaN;
+  var semRest=base&&fim?((fim-base)/864e5)/7:NaN;
+  return {p:p,tipo:p.tipo,meta:meta,ge:$('sentido').value==='ge',cresce:$('dCresce').checked,
+          N:$('lblN').value||'Numerador',D:$('lblD').value||'Denominador',
+          semDec:semDec,semRest:semRest,errs:errs,fim:fim};
+}
+
+// ---------- motor ----------
+// razão: I = N / D
+function calcRazao(c,N,D){
+  var rN=N/c.semDec, rD=D/c.semDec;
+  var Dp=c.cresce?D+rD*c.semRest:D;
+  var Np=N+rN*c.semRest;
+  var Ip=Np/Dp, Iatual=N/D;
+  var limite=c.meta*Dp;                 // N necessário (ge) ou máximo admitido (le)
+  var r={Iatual:Iatual,Iproj:Ip,rN:rN,rD:rD,Np:Np,Dp:Dp,limite:limite};
+  if(c.ge){
+    r.falta=Math.max(0,limite-N);
+    r.porSem=c.semRest>0?r.falta/c.semRest:(r.falta>0?Infinity:0);
+    r.fator=rN>0?r.porSem/rN:(r.porSem>0?Infinity:0);
+    r.cumpreAtual=Iatual>=c.meta; r.cumpreProj=Ip>=c.meta;
+  }else{
+    r.folga=limite-N;
+    r.porSem=c.semRest>0?r.folga/c.semRest:(r.folga>=0?Infinity:-Infinity);
+    r.fator=r.porSem>0?rN/r.porSem:Infinity;  // ritmo atual ÷ ritmo máximo admitido
+    r.cumpreAtual=Iatual<=c.meta; r.cumpreProj=Ip<=c.meta;
+  }
+  if(!c.cresce&&c.ge&&r.falta>D-N+1e-9){r.inviavel=true;}
+  return r;
+}
+// congestionamento: TC = P / (P + B); P_fim = P + CN_rest - B_rest ; B_fim = B + B_rest
+function calcTC(c,P,B,CN){
+  var rB=B/c.semDec, rCN=CN/c.semDec;
+  var CNr=rCN*c.semRest, Br=rB*c.semRest;
+  var T=P+CNr+B;                              // P_fim + B_fim não depende das baixas futuras
+  var Pp=P+CNr-Br, Ip=Pp/T, Iatual=P/(P+B);
+  var Bnec=Math.max(0,P+CNr-c.meta*T);        // baixas necessárias no restante
+  var porSem=c.semRest>0?Bnec/c.semRest:(Bnec>0?Infinity:0);
+  return {Iatual:Iatual,Iproj:Ip,rN:rB,rCN:rCN,falta:Bnec,porSem:porSem,
+          fator:rB>0?porSem/rB:(porSem>0?Infinity:0),
+          cumpreAtual:Iatual<=c.meta,cumpreProj:Ip<=c.meta,T:T,CNr:CNr,inviavel:Bnec>P+CNr};
+}
+
+function classe(r){
+  if(!isFinite(r.Iatual))return ['na','sem dados'];
+  if(r.inviavel)return ['bad','inviável'];
+  if(r.cumpreProj)return ['ok','no ritmo'];
+  if(r.fator<=1.25)return ['warn','acelerar'];
+  return ['bad','esforço alto'];
+}
+
+// ---------- UI: parâmetros ----------
+function aplicaPreset(){
+  var p=PRESETS[$('preset').value];
+  $('meta').value=p.meta; $('sentido').value=p.sentido;
+  $('boxRazao').style.display=p.tipo==='razao'?'':'none';
+  if(p.tipo==='razao'){$('lblN').value=p.N;$('lblD').value=p.D;$('dCresce').checked=p.cresce;}
+  $('nota').textContent=p.nota;
+  montaCampos(); ajudaLote(); calc1(); if($('lote').value.trim())calcLote();
+}
+function montaCampos(){
+  var c=cfg(),h;
+  if(c.tipo==='tc'){
+    h=campo('vP','Pendentes (hoje)')+campo('vB','Baixados no período')+campo('vCN','Casos novos no período');
+  }else{
+    h=campo('vN',c.N+' no período')+campo('vD',c.D+(c.cresce?' no período':''));
+  }
+  var old={};['vN','vD','vP','vB','vCN'].forEach(function(k){var e=$(k);if(e)old[k]=e.value;});
+  $('campos1').innerHTML=h;
+  Object.keys(old).forEach(function(k){if($(k))$(k).value=old[k];});
+  [].forEach.call($('campos1').querySelectorAll('input'),function(i){i.addEventListener('input',calc1);});
+}
+function campo(id,l){return '<div><label for="'+id+'">'+esc(l)+'</label><input id="'+id+'" inputmode="decimal"></div>';}
+function esc(s){return String(s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});}
+
+// ---------- UI: uma unidade ----------
+function calc1(){
+  var c=cfg(),out=$('out1'),err=$('err1');err.textContent='';
+  var v=function(id){return $(id)?parseNum($(id).value):NaN;};
+  var vals=c.tipo==='tc'?[v('vP'),v('vB'),v('vCN')]:[v('vN'),v('vD')];
+  if(vals.some(function(x){return !isFinite(x);})){out.innerHTML='<p class="muted">Preencha os números para ver o resultado.</p>';if(c.errs.length)err.textContent=c.errs.join('\n');return;}
+  if(c.errs.length){err.textContent=c.errs.join('\n');out.innerHTML='';return;}
+  if(c.tipo!=='tc'&&vals[1]<=0){err.textContent='O denominador precisa ser maior que zero.';out.innerHTML='';return;}
+  var r=c.tipo==='tc'?calcTC(c,vals[0],vals[1],vals[2]):calcRazao(c,vals[0],vals[1]);
+  var k=classe(r),h='';
+  var metaTxt=(c.ge?'≥ ':'≤ ')+pct(c.meta);
+  var acao=c.tipo==='tc'?'baixas':c.N.toLowerCase();
+
+  h+='<div class="kpis">';
+  h+=kpi('Índice hoje',pct(r.Iatual),'meta '+metaTxt);
+  h+=kpi('Projeção no fim',pct(r.Iproj),'mantido o ritmo atual');
+  h+=kpi('Semanas restantes',nf1.format(c.semRest),nf1.format(c.semDec)+' semanas decorridas');
+  if(c.tipo==='razao'&&!c.ge){
+    h+=kpi('Máximo por semana',r.porSem<0?'estourado':num(r.porSem),'de '+acao+' até o fim · hoje '+num(r.rN)+'/sem');
+  }else{
+    h+=kpi('Necessário por semana',num(r.porSem),acao+' · hoje '+num(r.rN)+'/sem');
+  }
+  h+='</div>';
+
+  var msg;
+  if(r.inviavel){msg='<b>Meta inalcançável no período.</b> Mesmo resolvendo todo o restante não se chega a '+metaTxt+'.';}
+  else if(c.tipo==='razao'&&!c.ge){
+    msg=r.cumpreProj?'<b>Dentro do limite mantido o ritmo.</b> Pode acumular até '+num(r.porSem)+' por semana; o ritmo atual é '+num(r.rN)+'.'
+      :(r.porSem<0?'<b>Limite já ultrapassado.</b> O acumulado passou de '+num(r.limite)+' e não há como voltar abaixo da meta sem reduzir o numerador.'
+      :'<b>Precisa desacelerar.</b> Máximo de '+num(r.porSem)+' por semana contra '+num(r.rN)+' hoje ('+nf0.format((1-1/r.fator)*100)+'% a menos).');
+  }else if(r.cumpreProj){msg='<b>Cumpre mantido o ritmo.</b> O ritmo atual de '+num(r.rN)+' '+acao+' por semana já basta; o necessário é '+num(r.porSem)+'.';}
+  else{
+    msg='<b>Precisa acelerar '+(isFinite(r.fator)?nf0.format((r.fator-1)*100)+'%':'')+'.</b> Faltam '+num(r.falta)+' '+acao+' até o fim da apuração, ou '+num(r.porSem)+' por semana contra '+num(r.rN)+' hoje'+(isFinite(r.fator)?' ('+nf2.format(r.fator)+'× o ritmo atual)':'')+'.';
+  }
+  h+='<div class="verdict '+k[0]+'">'+msg+'</div>';
+
+  if(!(c.tipo==='razao'&&!c.ge)&&isFinite(r.porSem)){
+    var mx=Math.max(r.rN,r.porSem)||1;
+    h+='<div class="bars"><h3>Ritmo semanal de '+esc(acao)+'</h3>'+
+       bar('Atual',r.rN,mx,'')+bar('Necessário',r.porSem,mx,'need')+'</div>';
+  }
+  h+='<div class="formula">'+formula(c,r)+'</div>';
+  out.innerHTML=h;
+}
+function kpi(l,v,s){return '<div class="kpi"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+esc(s)+'</div></div>';}
+function bar(l,v,mx,cls){return '<div class="bar"><span>'+l+'</span><div class="t"><div class="f '+cls+'" style="width:'+Math.min(100,v/mx*100)+'%"></div></div><span class="n">'+num(v)+'/sem</span></div>';}
+function formula(c,r){
+  if(c.tipo==='tc')return 'Projeção: casos novos restantes = '+num(r.rCN)+'/sem × '+nf1.format(c.semRest)+' sem = '+num(r.CNr)+
+    '\nBaixas necessárias no restante = pendentes + novos restantes − meta × (pendentes + novos restantes + baixados) = '+num(r.falta);
+  return 'Projeção: '+c.D.toLowerCase()+(c.cresce?' no fim = '+num(r.Dp)+' (ritmo '+num(r.rD)+'/sem)':' fixo em '+num(r.Dp))+
+    '\n'+(c.ge?'Necessário no fim':'Máximo admitido no fim')+' = meta × '+c.D.toLowerCase()+' = '+num(r.limite);
+}
+
+// ---------- UI: lote ----------
+var ultimo=[];
+function ajudaLote(){
+  var c=cfg();
+  var cols=c.tipo==='tc'?['Unidade','Pendentes','Baixados','Casos novos']:['Unidade',c.N,c.D];
+  $('loteAjuda').textContent='Cole do Excel ou do Power BI uma linha por unidade, colunas separadas por tabulação ou ponto e vírgula: '+cols.join(' · ')+'. Linha de cabeçalho é ignorada. Datas e meta vêm dos parâmetros ao lado.';
+  $('lote').placeholder=cols.join('\t')+'\n'+(c.tipo==='tc'?'VITV01\t2.350\t1.980\t1.700':'VITV01\t1.234\t1.410');
+}
+function calcLote(){
+  var c=cfg(),err=$('err2'),out=$('out2');err.textContent='';ultimo=[];
+  if(c.errs.length){err.textContent=c.errs.join('\n');out.innerHTML='';return;}
+  var need=c.tipo==='tc'?3:2,linhas=$('lote').value.split(/\r?\n/),ruins=[];
+  linhas.forEach(function(l,ix){
+    if(!l.trim())return;
+    var p=l.split(/\t|;/).map(function(s){return s.trim();});
+    var v=p.slice(1,1+need).map(parseNum);
+    if(p.length<1+need||v.some(function(x){return !isFinite(x);})){if(ix>0||!/[a-z]/i.test(p[1]||''))ruins.push(ix+1);return;}
+    if(c.tipo!=='tc'&&v[1]<=0){ruins.push(ix+1);return;}
+    var r=c.tipo==='tc'?calcTC(c,v[0],v[1],v[2]):calcRazao(c,v[0],v[1]);
+    r.u=p[0];r.k=classe(r);r.sev={na:-1,ok:0,warn:1,bad:2}[r.k[0]];ultimo.push(r);
+  });
+  if(ruins.length)err.textContent='Linhas ignoradas por formato: '+ruins.slice(0,15).join(', ')+(ruins.length>15?'…':'');
+  render2(c,'fator',true);
+}
+var ordem={col:'fator',desc:true};
+function render2(c,col,desc){
+  ordem={col:col,desc:desc};
+  var out=$('out2');
+  if(!ultimo.length){out.innerHTML='<p class="muted">Nenhuma linha válida.</p>';return;}
+  var le=c.tipo==='razao'&&!c.ge;
+  var rows=ultimo.slice().sort(function(a,b){
+    var x=a[col],y=b[col];
+    if(typeof x==='string')return desc?y.localeCompare(x):x.localeCompare(y);
+    x=isFinite(x)?x:(x>0?1e18:-1e18);y=isFinite(y)?y:(y>0?1e18:-1e18);
+    return desc?y-x:x-y;
+  });
+  var cnt={ok:0,warn:0,bad:0,na:0};rows.forEach(function(r){cnt[r.k[0]]++;});
+  var h='<p class="muted" style="margin:0 0 10px">'+rows.length+' unidades · '+cnt.ok+' no ritmo · '+cnt.warn+' precisam acelerar até 25% · '+cnt.bad+' com esforço alto ou inviável. Clique no cabeçalho para ordenar.</p>';
+  h+='<div class="tw"><table><thead><tr>'+
+     th('u','Unidade')+th('Iatual','Hoje')+th('Iproj','Projeção')+th('rN','Ritmo/sem')+
+     th('porSem',le?'Máx./sem':'Necess./sem')+th('fator',le?'Atual ÷ máx.':'Necess. ÷ atual')+th('sev','Situação')+
+     '</tr></thead><tbody>';
+  rows.forEach(function(r){
+    h+='<tr><td>'+esc(r.u)+'</td><td>'+pct(r.Iatual)+'</td><td>'+pct(r.Iproj)+'</td><td>'+num(r.rN)+'</td><td>'+num(r.porSem)+'</td><td>'+(isFinite(r.fator)?nf2.format(r.fator)+'×':'–')+'</td><td><span class="pill '+r.k[0]+'">'+r.k[1]+'</span></td></tr>';
+  });
+  h+='</tbody></table></div>';
+  out.innerHTML=h;
+  [].forEach.call(out.querySelectorAll('th'),function(t){
+    t.addEventListener('click',function(){var k=t.dataset.k;render2(cfg(),k,ordem.col===k?!ordem.desc:true);});
+  });
+}
+function th(k,l){var s=ordem.col===k?(ordem.desc?' ▾':' ▴'):'';return '<th data-k="'+k+'">'+l+s+'</th>';}
+
+function csv(){
+  if(!ultimo.length)return;
+  var c=cfg(),f=function(x){return isFinite(x)?String(Math.round(x*10000)/10000).replace('.',','):'';};
+  var lin=['Unidade;Indice_hoje;Projecao_fim;Ritmo_semanal;'+(c.tipo==='razao'&&!c.ge?'Maximo_semanal':'Necessario_semanal')+';Fator;Situacao'];
+  ultimo.forEach(function(r){lin.push([r.u,f(r.Iatual),f(r.Iproj),f(r.rN),f(r.porSem),f(r.fator),r.k[1]].join(';'));});
+  var b=new Blob(['﻿'+lin.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ritmo_meta_'+$('preset').value+'_'+$('dBase').value+'.csv';
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+}
+
+// ---------- eventos ----------
+$('preset').addEventListener('change',aplicaPreset);
+function reage(id){
+  if(id==='lblN'||id==='lblD'||id==='dCresce'){montaCampos();ajudaLote();}
+  calc1();if(ultimo.length)calcLote();
+}
+['meta','lblN','lblD'].forEach(function(id){$(id).addEventListener('input',function(){reage(id);});});
+['dIni','dBase','dFim','sentido','dCresce'].forEach(function(id){$(id).addEventListener('change',function(){reage(id);});});
+$('calcLote').addEventListener('click',calcLote);
+$('csv').addEventListener('click',csv);
+$('exemplo').addEventListener('click',function(){
+  $('preset').value='m1';aplicaPreset();
+  $('dIni').value='2026-01-01';$('dBase').value='2026-10-31';$('dFim').value='2026-12-19';
+  $('vN').value='50.657';$('vD').value='56.852';calc1();
+});
+[].forEach.call(document.querySelectorAll('.tab'),function(t){
+  t.addEventListener('click',function(){
+    [].forEach.call(document.querySelectorAll('.tab'),function(x){x.classList.toggle('on',x===t);x.setAttribute('aria-selected',x===t);});
+    [].forEach.call(document.querySelectorAll('.view'),function(v){v.classList.toggle('on',v.id==='v-'+t.dataset.v);});
+  });
+});
+aplicaPreset();
+})();
+</script>
+</body>
+</html>

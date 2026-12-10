@@ -415,6 +415,16 @@
 </aside>
 
 <a href="index.html" class="sgp-hub-back" aria-label="Voltar ao hub de painéis">&#9666; HUB</a>
+<script>
+/* Mesma ferramenta nos dois hubs: aberta pelo hub da DIEPE (?hub=diepe), os links "Hub" voltam para diepe/. */
+(function(){
+  if (new URLSearchParams(location.search).get('hub') !== 'diepe') return;
+  document.querySelectorAll('a.hhub, a.sgp-hub-back').forEach(function(a){
+    a.href = 'diepe/index.html';
+    a.setAttribute('aria-label', 'Voltar ao hub da DIEPE');
+  });
+})();
+</script>
 
 <script>
 (function(){
