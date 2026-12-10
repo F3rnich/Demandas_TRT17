@@ -6,75 +6,97 @@
 <title>Painéis e Ferramentas DIEPE · TRT-17</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#14232b; --ink-2:#3d5059; --ink-3:#6b7d85;
-    --paper:#eef1ec; --paper-2:#f7f8f4; --line:rgba(20,35,43,.14);
-    --petrol:#0e5a63; --petrol-2:#0a434a; --amber:#c98a1b;
-    --mono:'IBM Plex Mono',ui-monospace,monospace; --sans:'IBM Plex Sans',system-ui,sans-serif; --serif:'Fraunces',serif;
+    --papel:#f4f5f1; --branco:#fbfbf9; --tinta:#0e2230; --tinta-2:#40525e; --tinta-3:#74838c;
+    --marinho:#003a5c; --meta:#e8a600; --ok:#17786e; --nao:#c0432b;
+    --regua:rgba(14,34,48,.16); --trilho:rgba(14,34,48,.08);
+    --f:'Archivo',system-ui,sans-serif;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:#d5dcd6;font-family:var(--sans);color:var(--ink)}
-  a{color:var(--petrol)}
-  .page{max-width:1280px;margin:0 auto;min-height:100vh;box-shadow:0 0 0 1px var(--line);
-    background-color:var(--paper);
-    background-image:linear-gradient(rgba(14,90,99,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(14,90,99,.055) 1px,transparent 1px);
-    background-size:24px 24px}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--papel);color:var(--tinta);font:400 16px/1.55 var(--f);font-variant-numeric:tabular-nums}
+  a{color:inherit}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 40px}
 
-  .hub-head{padding:42px 44px 28px;border-bottom:2px solid var(--line);display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-end}
-  .eyebrow{font:500 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--petrol);margin:0 0 12px}
-  .hub-title{font-family:var(--serif);font-weight:700;font-size:40px;margin:0;letter-spacing:-.015em}
-  .hub-sub{font-size:16px;color:var(--ink-2);margin:10px 0 0;line-height:1.55;max-width:720px}
-  .spark{flex:none;opacity:.9}
+  /* cabeçalho */
+  .topo{padding-top:56px;padding-bottom:36px}
+  .unidade{font-size:14px;color:var(--tinta-2);margin:0 0 18px;display:flex;gap:10px;align-items:center}
+  .unidade svg{flex:none}
+  h1{margin:0;font-weight:800;font-stretch:125%;font-size:clamp(34px,5.2vw,62px);line-height:.98;letter-spacing:-.025em;max-width:20ch}
+  .lead{margin:20px 0 0;font-size:18px;line-height:1.5;color:var(--tinta-2);max-width:60ch}
 
-  .toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:16px 44px;background:rgba(247,248,244,.75);border-bottom:1px solid var(--line)}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{font:500 11px/1 var(--mono);letter-spacing:.04em;padding:8px 13px;border:1px solid rgba(20,35,43,.3);border-radius:2px;color:var(--ink-2);background:var(--paper-2);cursor:pointer}
-  .chip:hover{border-color:var(--petrol)}
-  .chip.on{background:var(--petrol);border-color:var(--petrol);color:#fff}
-  .chip:focus-visible{outline:2px dashed var(--petrol-2);outline-offset:2px}
-  .legend{display:flex;gap:18px;align-items:center;font:12px/1.2 var(--sans);color:var(--ink-2);flex-wrap:wrap}
-  .legend-item{display:flex;align-items:center;gap:7px}
-  .lg{width:22px;height:14px;border-radius:2px;flex:none}
-  .lg.live{background:var(--petrol)}
-  .lg.tool{border:2px solid var(--petrol)}
-  .lg.plan{border:2px dashed var(--ink-3)}
+  /* retrato das metas */
+  .retrato{background:var(--branco);border-top:3px solid var(--tinta);border-bottom:1px solid var(--regua);padding:26px 0 22px}
+  .retrato-cab{display:flex;justify-content:space-between;align-items:baseline;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+  .retrato h2{margin:0;font-weight:700;font-stretch:112%;font-size:22px;letter-spacing:-.01em}
+  .leg{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--tinta-2)}
+  .leg span{display:inline-flex;align-items:center;gap:7px}
+  .leg i{display:inline-block}
+  .leg .m{width:3px;height:14px;background:var(--meta)}
+  .leg .o{width:14px;height:8px;background:var(--ok)}
+  .leg .n{width:14px;height:8px;background:var(--nao)}
+  .metas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 40px}
+  .bm{min-width:0}
+  .bm-nome{font-size:14px;color:var(--tinta-2);margin:0;line-height:1.3;min-height:2.6em}
+  .bm-nome strong{color:var(--tinta);font-weight:700;margin-right:3px}
+  .bm-val{display:flex;align-items:baseline;gap:10px;margin:4px 0 8px}
+  .bm-val b{font-weight:700;font-stretch:88%;font-size:34px;line-height:1;letter-spacing:-.02em}
+  .bm-val span{font-size:13.5px}
+  .bm.ok .bm-val span{color:var(--ok)} .bm.nao .bm-val span{color:var(--nao)}
+  .bm svg{display:block;width:100%;height:22px;overflow:visible}
+  .bm-esc{display:flex;justify-content:space-between;font-size:11.5px;color:var(--tinta-3);margin-top:3px}
+  .nota-retrato{margin:20px 0 0;font-size:13px;color:var(--tinta-3);max-width:80ch}
+  .nota-retrato a{color:var(--marinho)}
 
-  .folders{padding:28px 44px 8px;display:flex;flex-direction:column;gap:26px}
-  .folder-tab{font:600 12.5px/1 var(--mono);color:#fff;background:var(--ink);padding:9px 16px;display:inline-flex;gap:10px;align-items:baseline;border-radius:3px 3px 0 0;letter-spacing:.02em}
-  .folder-tab .idx{color:var(--amber)}
-  .folder-count{font-weight:400;color:#a9bcc2;font-size:11px}
-  .folder-body{background:rgba(20,35,43,.045);border-top:2px solid var(--ink);padding:22px;display:flex;flex-wrap:wrap;gap:18px;align-items:stretch}
-  .folder-desc{flex-basis:100%;margin:-6px 0 2px;font-size:13.5px;color:var(--ink-2);font-style:italic}
-  .folder.hidden{display:none}
+  /* catálogo */
+  .catalogo{padding-top:40px;padding-bottom:30px}
+  .filtros{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 26px;padding:0;list-style:none}
+  .filtro{font:500 14px/1 var(--f);padding:9px 14px;border:1px solid var(--regua);background:transparent;color:var(--tinta-2);border-radius:20px;cursor:pointer}
+  .filtro:hover{border-color:var(--tinta)}
+  .filtro[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--branco)}
+  .filtro:focus-visible{outline:2px solid var(--meta);outline-offset:2px}
 
-  .card{position:relative;background:var(--paper-2);padding:18px 18px 20px;width:250px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:var(--ink);
-    box-shadow:0 2px 8px rgba(20,35,43,.16);border-left:4px solid var(--petrol);transition:transform .15s,box-shadow .15s}
-  a.card:hover,a.card:focus-visible,a.card.sel{transform:translateY(-2px);box-shadow:0 6px 16px rgba(20,35,43,.24)}
-  a.card:focus-visible{outline:2px dashed var(--petrol-2);outline-offset:3px}
-  .card .num{position:absolute;top:12px;right:14px;font:600 11px/1 var(--mono);color:var(--petrol)}
-  .catlabel{font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:0}
-  .ptitle{font-family:var(--serif);font-weight:600;font-size:17px;line-height:1.28;margin:0;padding-right:18px}
-  .pmeta{font-size:12.5px;line-height:1.45;color:var(--ink-2);margin:0}
-  .src{margin-top:auto;padding-top:8px;border-top:1px dotted var(--line);font:11px/1.5 var(--mono);color:var(--ink-3)}
-  .src b{font-weight:500;color:var(--ink-2)}
-  .tag{align-self:flex-start;font:600 9.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:4px 7px;border:1.5px solid var(--petrol);color:var(--petrol);border-radius:2px}
-  .card.plan{background:transparent;box-shadow:none;border:1.5px dashed rgba(20,35,43,.35);border-left:4px dashed rgba(20,35,43,.35)}
-  .card.plan .ptitle{color:var(--ink-2)}
-  .card.plan .tag{border-color:var(--ink-3);color:var(--ink-3);border-style:dashed}
+  .area{display:grid;grid-template-columns:250px 1fr;gap:32px;padding:26px 0;border-top:1px solid var(--regua)}
+  .area.hidden{display:none}
+  .area h3{margin:0;font-weight:700;font-stretch:112%;font-size:20px;line-height:1.15;letter-spacing:-.01em}
+  .area-desc{margin:8px 0 0;font-size:14px;color:var(--tinta-3);line-height:1.45}
+  .itens{display:flex;flex-direction:column}
+  .item{display:grid;grid-template-columns:1fr 150px;gap:24px;padding:14px 16px;margin:0 -16px;text-decoration:none;border-radius:4px}
+  .item + .item{border-top:1px dashed var(--regua)}
+  .item h4{margin:0;font-weight:600;font-size:17px;line-height:1.3}
+  .item p{margin:4px 0 0;font-size:14.5px;color:var(--tinta-2);line-height:1.45;max-width:62ch}
+  .fonte{font-size:13px;color:var(--tinta-3)}
+  .estado{font-size:13.5px;text-align:right;align-self:center;color:var(--tinta-3)}
+  a.item .estado{color:var(--marinho);font-weight:600}
+  a.item .estado kbd{font:600 11px/1 var(--f);border:1px solid currentColor;border-radius:3px;padding:2px 5px;margin-left:6px}
+  a.item h4{color:var(--marinho)}
+  a.item:hover,a.item.sel{background:rgba(0,58,92,.06)}
+  a.item:hover h4,a.item.sel h4{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+  a.item:focus-visible{outline:2px solid var(--meta);outline-offset:0}
+  div.item h4{color:var(--tinta-2);font-weight:500}
 
-  .controls{padding:4px 44px 22px;font-size:11.5px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:18px}
-  .key{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border:1px solid rgba(20,35,43,.3);border-radius:3px;background:var(--paper-2);color:var(--ink-2);font:600 10px/1 var(--mono);margin-right:3px}
-  .footer{padding:18px 44px;border-top:1px solid var(--line);font:11.5px/1.4 var(--mono);color:var(--ink-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .rodape{border-top:3px solid var(--tinta);padding:18px 0 40px;font-size:13px;color:var(--tinta-3);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
-  @media(max-width:640px){
-    .hub-head,.toolbar,.folders,.footer,.controls{padding-left:20px;padding-right:20px}
-    .hub-title{font-size:31px}
-    .card{width:100%}
-    .spark{display:none}
+  @media(max-width:900px){
+    .metas{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .area{grid-template-columns:1fr;gap:12px}
   }
-  @media(prefers-reduced-motion:reduce){a.card{transition:none}}
+  @media(max-width:600px){
+    .wrap{padding:0 20px}
+    .topo{padding-top:36px;padding-bottom:26px}
+    .metas{grid-template-columns:1fr;gap:20px}
+    .bm-nome{min-height:0}
+    .item{grid-template-columns:1fr;gap:6px}
+    .estado{text-align:left}
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .bm .barra{transform-origin:left;animation:cresce .9s cubic-bezier(.2,.7,.2,1) both}
+    .bm:nth-child(2) .barra{animation-delay:.06s}.bm:nth-child(3) .barra{animation-delay:.12s}
+    .bm:nth-child(4) .barra{animation-delay:.18s}.bm:nth-child(5) .barra{animation-delay:.24s}.bm:nth-child(6) .barra{animation-delay:.3s}
+    @keyframes cresce{from{transform:scaleX(0)}}
+  }
 </style>
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -83,227 +105,243 @@
 </head>
 <body>
 
-<div class="page">
+<header class="topo wrap">
+  <p class="unidade">
+    <svg width="22" height="22" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="92" fill="#003A5C"/><text x="256" y="312" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="300" fill="#fff">17</text><rect x="153" y="378" width="206" height="38" rx="19" fill="#FFD040"/></svg>
+    Uso interno da SEGEST / DIEPE
+  </p>
+  <h1>Painéis e Ferramentas da DIEPE</h1>
+  <p class="lead">Dados estatísticos para as Varas e os Gabinetes cumprirem as metas do CNJ e do CSJT: onde cada unidade está, quanto falta e o que corrigir nos lançamentos.</p>
+</header>
 
-  <div class="hub-head">
+<section class="retrato" aria-labelledby="h-retrato">
+  <div class="wrap">
+    <div class="retrato-cab">
+      <h2 id="h-retrato">Metas nacionais de 2026 no Tribunal</h2>
+      <div class="leg" aria-hidden="true">
+        <span><i class="m"></i>meta</span>
+        <span><i class="o"></i>cumprida</span>
+        <span><i class="n"></i>não cumprida</span>
+      </div>
+    </div>
+    <div class="metas" id="metas"></div>
+    <p class="nota-retrato">Retrato do painel Acerte a Meta em 10/11/2026, todas as instâncias. Os valores não se atualizam aqui; o painel ao vivo está em construção. Para projetar o fechamento de uma meta, use a <a href="calculadora_ritmo_meta.html">calculadora de ritmo</a>.</p>
+  </div>
+</section>
+
+<main class="catalogo wrap">
+  <div class="filtros" role="group" aria-label="Filtrar por área">
+    <button class="filtro" aria-pressed="true" data-alvo="todas">Todas as áreas</button>
+    <button class="filtro" aria-pressed="false" data-alvo="metas">Metas</button>
+    <button class="filtro" aria-pressed="false" data-alvo="desempenho">Desempenho</button>
+    <button class="filtro" aria-pressed="false" data-alvo="qualidade">Qualidade de dados</button>
+    <button class="filtro" aria-pressed="false" data-alvo="rotinas">Rotinas</button>
+    <button class="filtro" aria-pressed="false" data-alvo="ferramentas">Ferramentas</button>
+  </div>
+
+  <section class="area" id="area-ferramentas">
     <div>
-      <p class="eyebrow">Uso interno · SEGEST / DIEPE</p>
-      <h1 class="hub-title">Painéis e Ferramentas DIEPE — TRT-17</h1>
-      <p class="hub-sub">Estatística e ciência de dados a serviço das Varas e Gabinetes: metas do CNJ e do CSJT, desempenho por unidade, qualidade dos dados e ferramentas de apoio.</p>
+      <h3>Ferramentas</h3>
+      <p class="area-desc">Apoio ao trabalho diário. Tudo roda no navegador.</p>
     </div>
-    <svg class="spark" width="220" height="70" viewBox="0 0 220 70" aria-hidden="true">
-      <line x1="0" y1="22" x2="220" y2="22" stroke="#c98a1b" stroke-width="1" stroke-dasharray="4 4"/>
-      <text x="218" y="16" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="9" fill="#c98a1b">meta</text>
-      <polyline fill="none" stroke="#0e5a63" stroke-width="2" points="0,62 20,58 40,55 60,57 80,49 100,46 120,44 140,38 160,35 180,31 200,27"/>
-      <polyline fill="none" stroke="#0e5a63" stroke-width="2" stroke-dasharray="3 3" points="200,27 220,21"/>
-      <circle cx="200" cy="27" r="3.5" fill="#0e5a63"/>
-    </svg>
-  </div>
-
-  <div class="toolbar">
-    <div class="chips" id="chips">
-      <button class="chip on" data-target="all">todas</button>
-      <button class="chip" data-target="metas">metas</button>
-      <button class="chip" data-target="desempenho">desempenho</button>
-      <button class="chip" data-target="qualidade">qualidade de dados</button>
-      <button class="chip" data-target="rotinas">rotinas</button>
-      <button class="chip" data-target="ferramentas">ferramentas</button>
-    </div>
-    <div class="legend">
-      <div class="legend-item"><div class="lg tool"></div>Disponível</div>
-      <div class="legend-item"><div class="lg plan"></div>Em construção</div>
-    </div>
-  </div>
-
-  <div class="folders" id="folders">
-
-    <div class="folder" id="folder-metas">
-      <span class="folder-tab"><span class="idx">01</span>Metas CNJ/CSJT<span class="folder-count">2 em construção</span></span>
-      <div class="folder-body">
-        <p class="folder-desc">Onde estamos, para onde vamos mantido o ritmo, e quanto falta por semana.</p>
-        <div class="card plan">
-          <span class="tag">Em construção</span>
-          <p class="catlabel">Metas · Tribunal e instâncias</p>
-          <h3 class="ptitle">Situação das metas</h3>
-          <p class="pmeta">Metas 1, 2, 3, 5 e Específica 3, com legenda única de cores e definição de cada indicador.</p>
-          <p class="src"><b>fonte</b> e-Gestão / Acerte a Meta</p>
+    <div class="itens">
+      <a class="item" href="calculadora_ritmo_meta.html" data-n="1">
+        <div>
+          <h4>Calculadora de ritmo para meta</h4>
+          <p>Projeta o índice ao fim da apuração mantido o ritmo atual e diz quanto falta por semana. Aceita uma unidade ou uma tabela colada do Excel ou do Power BI.</p>
+          <span class="fonte">Entrada manual ou tabela colada</span>
         </div>
-        <div class="card plan">
-          <span class="tag">Em construção</span>
-          <p class="catlabel">Metas · Por unidade</p>
-          <h3 class="ptitle">Projeção de fechamento</h3>
-          <p class="pmeta">Projeção ao fim da apuração e ritmo semanal necessário por Vara e Gabinete.</p>
-          <p class="src"><b>fonte</b> e-Gestão / Acerte a Meta</p>
+        <span class="estado">Abrir <kbd>1</kbd></span>
+      </a>
+      <a class="item" href="../dashboard_atos_normativos.html?hub=diepe" data-n="2">
+        <div>
+          <h4>Atos normativos do TRT-17</h4>
+          <p>Busca na compilação oficial dos atos do Tribunal, de 1991 até hoje, com filtros e os vínculos entre atos que se revogam, alteram ou citam.</p>
+          <span class="fonte">Compilação oficial e portal do TRT-17</span>
         </div>
+        <span class="estado">Abrir <kbd>2</kbd></span>
+      </a>
+      <div class="item">
+        <div>
+          <h4>Glossário de indicadores</h4>
+          <p>Fórmula, meta, sentido de melhora, fonte e normativo de cada indicador.</p>
+          <span class="fonte">Glossários do CNJ e do CSJT</span>
+        </div>
+        <span class="estado">Em construção</span>
       </div>
     </div>
+  </section>
 
-    <div class="folder" id="folder-desempenho">
-      <span class="folder-tab"><span class="idx">02</span>Desempenho por unidade<span class="folder-count">2 em construção</span></span>
-      <div class="folder-body">
-        <p class="folder-desc">Comparação entre unidades semelhantes, com tendência e não só posição.</p>
-        <div class="card plan">
-          <span class="tag">Em construção</span>
-          <p class="catlabel">Desempenho · Ranking</p>
-          <h3 class="ptitle">Ranking por porte e tendência</h3>
-          <p class="pmeta">Unidades agrupadas por faixa de movimentação, com variação em 12 meses.</p>
-          <p class="src"><b>fonte</b> e-Gestão</p>
+  <section class="area" id="area-metas">
+    <div>
+      <h3>Metas CNJ e CSJT</h3>
+      <p class="area-desc">Onde estamos, onde fechamos mantido o ritmo e quanto falta por semana.</p>
+    </div>
+    <div class="itens">
+      <div class="item">
+        <div>
+          <h4>Situação das metas</h4>
+          <p>Metas 1, 2, 3, 5 e Específica 3 do Tribunal e das instâncias, com a mesma legenda de cores e a definição de cada indicador.</p>
+          <span class="fonte">e-Gestão, via Acerte a Meta</span>
         </div>
-        <div class="card plan">
-          <span class="tag">Em construção</span>
-          <p class="catlabel">Desempenho · CGJT</p>
-          <h3 class="ptitle">IGest</h3>
-          <p class="pmeta">Cinco mesoindicadores (acervo, celeridade, produtividade, congestionamento, força de trabalho) de Varas e Gabinetes.</p>
-          <p class="src"><b>fonte</b> IGest / CGJT</p>
+        <span class="estado">Em construção</span>
+      </div>
+      <div class="item">
+        <div>
+          <h4>Projeção de fechamento por unidade</h4>
+          <p>Projeção ao fim da apuração e ritmo semanal necessário para cada Vara e Gabinete.</p>
+          <span class="fonte">e-Gestão, via Acerte a Meta</span>
         </div>
+        <span class="estado">Em construção</span>
       </div>
     </div>
+  </section>
 
-    <div class="folder" id="folder-qualidade">
-      <span class="folder-tab"><span class="idx">03</span>Qualidade de dados<span class="folder-count">2 em construção</span></span>
-      <div class="folder-body">
-        <p class="folder-desc">O ganho mais barato: corrigir o lançamento antes de cobrar produtividade.</p>
-        <div class="card plan">
-          <span class="tag">Em construção</span>
-          <p class="catlabel">Qualidade · Conferência</p>
-          <h3 class="ptitle">e-Gestão × DataJud</h3>
-          <p class="pmeta">Divergências entre as duas bases por indicador e unidade, com a lista do que conferir.</p>
-          <p class="src"><b>fonte</b> e-Gestão + API pública DataJud</p>
+  <section class="area" id="area-desempenho">
+    <div>
+      <h3>Desempenho por unidade</h3>
+      <p class="area-desc">Comparação entre unidades parecidas, olhando a tendência e não só a posição.</p>
+    </div>
+    <div class="itens">
+      <div class="item">
+        <div>
+          <h4>Ranking por porte e tendência</h4>
+          <p>Unidades agrupadas por faixa de movimentação, com a variação em 12 meses.</p>
+          <span class="fonte">e-Gestão</span>
         </div>
-        <div class="card plan">
-          <span class="tag">Em construção</span>
-          <p class="catlabel">Qualidade · Saneamento</p>
-          <h3 class="ptitle">Inconsistências por unidade</h3>
-          <p class="pmeta">Julgado sem baixa, suspensão sem revisão, movimento faltante: fila de correção por Vara e Gabinete.</p>
-          <p class="src"><b>fonte</b> e-Gestão (aba Dados e-Gestão)</p>
+        <span class="estado">Em construção</span>
+      </div>
+      <div class="item">
+        <div>
+          <h4>IGest</h4>
+          <p>Os cinco mesoindicadores (acervo, celeridade, produtividade, congestionamento e força de trabalho) de Varas e Gabinetes.</p>
+          <span class="fonte">IGest, CGJT</span>
         </div>
+        <span class="estado">Em construção</span>
       </div>
     </div>
+  </section>
 
-    <div class="folder" id="folder-rotinas">
-      <span class="folder-tab"><span class="idx">04</span>Rotinas<span class="folder-count">1 em construção</span></span>
-      <div class="folder-body">
-        <p class="folder-desc">Obrigações periódicas da DIEPE e o que cada uma exige.</p>
-        <div class="card plan">
-          <span class="tag">Em construção</span>
-          <p class="catlabel">Rotinas · Calendário</p>
-          <h3 class="ptitle">Calendário de obrigações estatísticas</h3>
-          <p class="pmeta">Justiça em Números, MPM, SIGEST, semanas de execução e conciliação: prazos, responsáveis e insumos.</p>
-          <p class="src"><b>fonte</b> CNJ / CSJT / SEGEST</p>
+  <section class="area" id="area-qualidade">
+    <div>
+      <h3>Qualidade de dados</h3>
+      <p class="area-desc">Corrigir o lançamento é o ganho mais barato no indicador.</p>
+    </div>
+    <div class="itens">
+      <div class="item">
+        <div>
+          <h4>Conferência e-Gestão e DataJud</h4>
+          <p>Divergências entre as duas bases por indicador e unidade, com a lista do que conferir.</p>
+          <span class="fonte">e-Gestão e API pública do DataJud</span>
         </div>
+        <span class="estado">Em construção</span>
+      </div>
+      <div class="item">
+        <div>
+          <h4>Inconsistências por unidade</h4>
+          <p>Julgado sem baixa, suspensão sem revisão e movimento faltante, em fila de correção por Vara e Gabinete.</p>
+          <span class="fonte">e-Gestão</span>
+        </div>
+        <span class="estado">Em construção</span>
       </div>
     </div>
+  </section>
 
-    <div class="folder" id="folder-ferramentas">
-      <span class="folder-tab"><span class="idx">05</span>Ferramentas<span class="folder-count">2 disponíveis · 1 em construção</span></span>
-      <div class="folder-body">
-        <p class="folder-desc">Apoio ao trabalho do dia a dia, com processamento no próprio navegador.</p>
-        <a class="card" href="calculadora_ritmo_meta.html" data-n="1" data-cat="ferramentas" title="Projeta o indicador ao fim da apuração mantido o ritmo atual e calcula quanto falta por semana para cumprir a meta. Aceita um valor ou uma tabela colada com várias unidades.">
-          <span class="num">[1]</span>
-          <span class="tag">Ferramenta</span>
-          <p class="catlabel">Ferramentas · Metas</p>
-          <h3 class="ptitle">Calculadora de ritmo para meta</h3>
-          <p class="pmeta">Projeção mantido o ritmo e esforço semanal necessário. Uma unidade ou várias de uma vez.</p>
-          <p class="src"><b>entrada</b> manual ou tabela colada</p>
-        </a>
-        <a class="card" href="../dashboard_atos_normativos.html?hub=diepe" data-n="2" data-cat="ferramentas" title="Busca na compilação oficial dos atos normativos do Tribunal (1991–hoje): filtros por tipo, situação, unidade e ano, e navegação entre atos que se revogam, alteram ou citam.">
-          <span class="num">[2]</span>
-          <span class="tag">Consulta</span>
-          <p class="catlabel">Ferramentas · Normativos</p>
-          <h3 class="ptitle">Atos normativos do TRT&#8209;17</h3>
-          <p class="pmeta">Busca e vínculos entre atos · somente leitura.</p>
-          <p class="src"><b>fonte</b> compilação oficial + portal</p>
-        </a>
-        <div class="card plan">
-          <span class="tag">Em construção</span>
-          <p class="catlabel">Ferramentas · Referência</p>
-          <h3 class="ptitle">Glossário de indicadores</h3>
-          <p class="pmeta">Fórmula, meta, sentido (maior ou menor é melhor), fonte e normativo de cada indicador.</p>
-          <p class="src"><b>fonte</b> glossários CNJ / CSJT</p>
+  <section class="area" id="area-rotinas">
+    <div>
+      <h3>Rotinas</h3>
+      <p class="area-desc">Obrigações periódicas da DIEPE e o que cada uma exige.</p>
+    </div>
+    <div class="itens">
+      <div class="item">
+        <div>
+          <h4>Calendário de obrigações estatísticas</h4>
+          <p>Justiça em Números, MPM, SIGEST e semanas de execução e conciliação, com prazos, responsáveis e insumos.</p>
+          <span class="fonte">CNJ, CSJT e SEGEST</span>
         </div>
+        <span class="estado">Em construção</span>
       </div>
     </div>
+  </section>
+</main>
 
+<footer class="wrap">
+  <div class="rodape">
+    <span>Tribunal Regional do Trabalho da 17ª Região, Espírito Santo</span>
+    <span>Atalhos: setas para navegar, Enter para abrir, 1 ou 2 para ir direto</span>
   </div>
-
-  <div class="controls">
-    <span><span class="key">&#8593;</span><span class="key">&#8595;</span> navegar</span>
-    <span><span class="key">Enter</span> abrir</span>
-    <span><span class="key">1</span>&#8211;<span class="key">2</span> ir direto ao item</span>
-  </div>
-
-  <div class="footer">
-    <span>Tribunal Regional do Trabalho da 17ª Região · Espírito Santo</span>
-    <span id="contagem">2 ferramentas · 7 em construção · 5 pastas</span>
-  </div>
-
-</div>
+</footer>
 
 <script>
+/* Retrato das metas: valores do Acerte a Meta em 10/11/2026 (diagnóstico DIEPE, nov/2026) */
 (function(){
-  var cards=[].slice.call(document.querySelectorAll('a.card'));
-  if(!cards.length)return;
+  var METAS=[
+    {n:'Meta 1|julgar mais processos que os distribuídos',v:89.11,m:100,s:'ge'},
+    {n:'Meta 2.1|julgar antigos, distribuídos até 2024',v:99.08,m:94,s:'ge'},
+    {n:'Meta 2.2|julgar antigos, distribuídos até 2021',v:97.96,m:99,s:'ge'},
+    {n:'Meta 3|índice de conciliação no 1º grau',v:28.66,m:31.51,s:'ge'},
+    {n:'Meta 5|taxa de congestionamento líquida',v:45.53,m:38.16,s:'le'},
+    {n:'Meta Específica 3|execuções extintas (IEESSO)',v:86.22,m:84.25,s:'ge'}
+  ];
+  var f=function(x){return x.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});};
+  var f1=function(x){return x.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});};
+  var MAX=110,h='';
+  METAS.forEach(function(d){
+    var ok=d.s==='ge'?d.v>=d.m:d.v<=d.m, gap=Math.abs(d.v-d.m);
+    var txt=ok?(d.s==='ge'?f1(gap)+' p.p. acima da meta':f1(gap)+' p.p. abaixo do limite')
+              :(d.s==='ge'?'faltam '+f1(gap)+' p.p.':f1(gap)+' p.p. acima do limite');
+    var vx=d.v/MAX*100, mx=d.m/MAX*100;
+    h+='<div class="bm '+(ok?'ok':'nao')+'" role="img" aria-label="'+d.n.replace('|',', ')+': '+f(d.v)+'%, meta '+(d.s==='ge'?'mínima':'máxima')+' '+f(d.m)+'%, '+txt+'">'+
+       '<p class="bm-nome"><strong>'+d.n.split('|')[0]+'</strong> '+d.n.split('|')[1]+'</p>'+
+       '<div class="bm-val"><b>'+f(d.v)+'%</b><span>'+txt+'</span></div>'+
+       '<svg viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">'+
+         '<rect x="0" y="6" width="100" height="10" fill="var(--trilho)"/>'+
+         '<rect class="barra" x="0" y="6" width="'+vx+'" height="10" fill="var('+(ok?'--ok':'--nao')+')"/>'+
+         '<rect x="'+(mx-.4)+'" y="0" width="0.8" height="22" fill="var(--meta)"/>'+
+       '</svg>'+
+       '<div class="bm-esc"><span>0%</span><span>meta '+(d.s==='ge'?'≥ ':'≤ ')+f(d.m)+'%</span><span>110%</span></div>'+
+       '</div>';
+  });
+  document.getElementById('metas').innerHTML=h;
+})();
 
-  function visibleCards(){return cards.filter(function(c){return c.offsetParent!==null;});}
+/* Navegação por teclado e filtro por área */
+(function(){
+  var itens=[].slice.call(document.querySelectorAll('a.item'));
+  function visiveis(){return itens.filter(function(c){return c.offsetParent!==null;});}
   var i=0;
-  function setSel(list,idx){
-    cards.forEach(function(c){c.classList.remove('sel');});
-    if(!list.length)return;
-    i=(idx+list.length)%list.length;
-    list[i].classList.add('sel');
+  function marca(lista,idx){
+    itens.forEach(function(c){c.classList.remove('sel');});
+    if(!lista.length)return;
+    i=(idx+lista.length)%lista.length;lista[i].classList.add('sel');
   }
-  cards.forEach(function(c){
-    c.addEventListener('mouseenter',function(){var vis=visibleCards();setSel(vis,vis.indexOf(c));});
-    c.addEventListener('focus',function(){var vis=visibleCards();setSel(vis,vis.indexOf(c));});
+  itens.forEach(function(c){
+    c.addEventListener('mouseenter',function(){var v=visiveis();marca(v,v.indexOf(c));});
+    c.addEventListener('focus',function(){var v=visiveis();marca(v,v.indexOf(c));});
   });
-
-  // atalho numérico mapeia por data-n (funciona mesmo com filtro ativo)
-  var byNum={},maxN=0;
-  cards.forEach(function(c){var n=parseInt(c.dataset.n,10);byNum[n]=c;if(n>maxN)maxN=n;});
-  var maxLen=String(maxN).length,buf='',bufTimer=null;
-  function commitBuf(){
-    clearTimeout(bufTimer);bufTimer=null;
-    var n=parseInt(buf,10);buf='';
-    if(byNum[n]){location.href=byNum[n].href;}
-  }
+  var porNum={};itens.forEach(function(c){porNum[c.dataset.n]=c;});
   document.addEventListener('keydown',function(e){
+    if(e.target.closest('input,textarea,select'))return;
     var k=e.key;
-    if(k>='0'&&k<='9'){
-      if(k==='0'&&buf==='')return;
-      e.preventDefault();
-      buf+=k;
-      var n=parseInt(buf,10);
-      var canExtend=buf.length<maxLen&&(n*10)<=maxN;
-      clearTimeout(bufTimer);
-      if(!canExtend)commitBuf();else bufTimer=setTimeout(commitBuf,500);
-      return;
-    }
-    var vis=visibleCards();
-    if(!vis.length)return;
+    if(porNum[k]){e.preventDefault();location.href=porNum[k].href;return;}
+    var v=visiveis();if(!v.length)return;
     var t;
-    if(k==='ArrowRight'||k==='ArrowDown')t=i+1;
-    else if(k==='ArrowLeft'||k==='ArrowUp')t=i-1;
-    else if(k==='Enter'&&vis[i]){location.href=vis[i].href;return;}
+    if(k==='ArrowDown'||k==='ArrowRight')t=i+1;
+    else if(k==='ArrowUp'||k==='ArrowLeft')t=i-1;
+    else if(k==='Enter'&&document.activeElement===document.body&&v[i]){location.href=v[i].href;return;}
     else return;
-    e.preventDefault();
-    setSel(vis,t);
-    vis[i].focus();
+    e.preventDefault();marca(v,t);v[i].focus();
   });
 
-  // filtro: mostra só a pasta selecionada (clicar de novo volta para "todas")
-  var chips=[].slice.call(document.querySelectorAll('.chip'));
-  var folders=[].slice.call(document.querySelectorAll('.folder'));
-  function applyFilter(cat){
-    folders.forEach(function(f){f.classList.toggle('hidden', cat!==null && f.id!=='folder-'+cat);});
-  }
-  var active=null;
-  chips.forEach(function(ch){
-    ch.addEventListener('click',function(){
-      var cat=ch.dataset.target;
-      if(cat==='all'||active===cat){active=null;}else{active=cat;}
-      chips.forEach(function(c){c.classList.remove('on');});
-      if(active===null){chips[0].classList.add('on');}else{ch.classList.add('on');}
-      applyFilter(active);
+  var botoes=[].slice.call(document.querySelectorAll('.filtro'));
+  var areas=[].slice.call(document.querySelectorAll('.area'));
+  var ativo=null;
+  botoes.forEach(function(b){
+    b.addEventListener('click',function(){
+      var alvo=b.dataset.alvo;
+      ativo=(alvo==='todas'||ativo===alvo)?null:alvo;
+      botoes.forEach(function(x){x.setAttribute('aria-pressed',String(ativo===null?x.dataset.alvo==='todas':x===b));});
+      areas.forEach(function(a){a.classList.toggle('hidden',ativo!==null&&a.id!=='area-'+ativo);});
     });
   });
 })();
