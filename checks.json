@@ -560,7 +560,8 @@
       "data-k=\"sit\"",
       "Mais filtros",
       "Norma em vigor mais relevante",
-      "Texto a usar hoje"
+      "Texto a usar hoje",
+      "hub') !== 'diepe'"
     ],
     "must_not_contain": [
       "CPF",
@@ -739,6 +740,35 @@
       "ghp_",
       "gho_",
       "ghs_"
+    ]
+  },
+  "diepe/index.html": {
+    "must_contain": [
+      "<html",
+      "</html>",
+      "favicon.svg",
+      "SEGEST / DIEPE",
+      "calculadora_ritmo_meta.html",
+      "../dashboard_atos_normativos.html?hub=diepe"
+    ],
+    "must_not_contain": [
+      "firebaseConfig",
+      "CPF"
+    ]
+  },
+  "diepe/calculadora_ritmo_meta.html": {
+    "must_contain": [
+      "<html",
+      "</html>",
+      "favicon.svg",
+      "diepe-hub-back",
+      "calcTC",
+      "calcRazao"
+    ],
+    "must_not_contain": [
+      "firebaseConfig",
+      "CPF",
+      "fetch("
     ]
   }
 }
