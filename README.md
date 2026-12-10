@@ -212,3 +212,19 @@ bloqueio do firewall), junta os documentos novos à base (`incorpora_coleta_site
 As fontes ficam em `fontes/atos_normativos/` (`compilacao.pdf` e `legislacao_trt17_site.json`). Para atualizar o PDF da
 compilação, basta salvar a versão nova na pasta Downloads do computador do Leo: a rotina pega o arquivo se a data
 "atualizado até" for mais recente.
+
+---
+
+## Hub da DIEPE (`diepe/`)
+
+Hub independente da DIEPE/SEGEST em <https://f3rnich.github.io/Demandas_TRT17/diepe/>.
+Mesmo repositório, deploy e validação (`checks.json`); índice próprio, sem link
+para o hub da SGP e vice-versa.
+
+- `diepe/index.html` — índice; cartões tracejados são itens em construção.
+- `diepe/calculadora_ritmo_meta.html` — projeção e ritmo semanal para metas CNJ/CSJT.
+- A ferramenta de atos normativos é **um arquivo só** (`dashboard_atos_normativos.html`)
+  listado nos dois hubs. Aberta com `?hub=diepe`, o botão "Hub" volta para `diepe/`.
+  A atualização quinzenal dos atos vale automaticamente para os dois hubs.
+
+Deploy de arquivo da pasta: `python deploy.py "msg" diepe/index.html:diepe/index.html`.
