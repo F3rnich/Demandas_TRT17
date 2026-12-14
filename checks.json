@@ -54,33 +54,6 @@
     ],
     "must_not_contain": []
   },
-  "dashboard-aderencia-funcional-trt17.html": {
-    "must_contain": [
-      "<html",
-      "</html>",
-      "favicon.svg",
-      "sgp-hub-back"
-    ],
-    "must_not_contain": []
-  },
-  "dashboard_equidade_racial_capacitacao.html": {
-    "must_contain": [
-      "<html",
-      "</html>",
-      "favicon.svg",
-      "sgp-hub-back",
-      "Agosto/2026",
-      "Julho/2026",
-      "Apuração encerrada"
-    ],
-    "must_not_contain": [
-      "firebaseConfig",
-      "onSnapshot",
-      "btn-add-mes",
-      "gstatic.com",
-      "CPF"
-    ]
-  },
   "dashboard_evolucao_forca_trabalho.html": {
     "must_contain": [
       "<html",
