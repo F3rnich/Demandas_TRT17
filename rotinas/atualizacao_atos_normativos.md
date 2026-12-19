@@ -75,3 +75,9 @@ Publicação é direta (decisão do Leo, 31/10/2026) quando a validação passa.
 - A coleta semanal olha só as pastas do ano corrente (e do ano anterior em janeiro) e as seções sem subpastas por ano.
   Documento novo enfiado numa pasta antiga não é visto — para isso, rodar o coletor completo (`coletor_legislacao.html`) de vez em quando.
 - Alterações em documentos já existentes (novo título, arquivo trocado) não são atualizadas pelo incremento.
+
+## Campos acrescentados em 19/12/2026
+- `dp` (atos só do portal, a partir de 2024): data em que o documento entrou no portal (`criado`). Usada na ordenação "Mais recentes" e exibida como "no portal em dd/mm/aaaa". Antes de 2024 a data reflete a migração do portal e não é usada.
+- `nv`: ato com documento que entrou no portal depois da coleta anterior (penúltimo item de `incrementos`). O painel mostra o selo "Novo" e o link "N novos no portal desde dd/mm" (filtro `#nv=1`). `meta.site.novos_desde` e `meta.site.ultima_coleta` trazem as datas.
+- Título do portal que abre com "Alteração da …", "Altera …", "Revogação …" ou "Revoga …" passa a gerar a relação de alteração/revogação com o 1º ato citado; "(Revogado pelo …)" no título marca o próprio ato como revogado.
+- Rode `incorpora` uma única vez por coleta: cada execução grava um item em `incrementos`, e o selo "Novo" usa o penúltimo.

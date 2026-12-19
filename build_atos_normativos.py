@@ -480,10 +480,13 @@ def data_compilacao(t):
     return f"{m.group(1)}-00-00" if m else ""
 
 # marca de revogação no título do site: "(REVOGADA)" ou "- REVOGADA -"
-RX_REV_SITE = re.compile(r"\(\s*(revogad[oa]s?|tornad[oa] sem efeito)\s*\)|[-–]\s*REVOGAD[OA]S?\s*(?:[-–]|$)", re.I)
+RX_REV_SITE = re.compile(r"\(\s*(revogad[oa]s?|tornad[oa]s? sem efeito)\s*\)|[-–]\s*REVOGAD[OA]S?\s*(?:[-–]|$)"
+                         r"|\(\s*(?:revogad[oa]s?|tornad[oa]s? sem efeito)\s+pel[oa]s?\b", re.I)   # "(Revogado pelo ATO ... nº 107/2026)"
 
 def incorpora_site(atos, site):
     """Funde os documentos do site com os verbetes do PDF; cria atos 'só no site'."""
+    inc = [x["em"] for x in site.get("incrementos", []) if x.get("em")]
+    desde = inc[-2] if len(inc) >= 2 else ""   # documentos que entraram no portal depois da coleta anterior
     grupos = collections.OrderedDict()
     for d in site["docs"]:
         if (d.get("ext") or "").lower() not in ("pdf", "doc", "docx", "odt", "htm", "html", ""):
@@ -517,6 +520,8 @@ def incorpora_site(atos, site):
         arquivos = [[url_estavel(x[0]["url"]), (x[0]["titulo"] or "")[:140]] + marca(x) for x in ordem if x[0].get("url")]
         texto_site = max([assunto, d0.get("descricao") or ""], key=len)
         rev_site = any(RX_REV_SITE.search(x[0]["titulo"] or "") for x in docs)
+        criados = sorted((x[0].get("criado") or "")[:10] for x in docs if x[0].get("criado"))
+        novo = bool(desde) and any((x[0].get("criado") or "") > desde for x in docs)
         alvo = None
         if chave[0] != "SEMNUM":
             fam, num, ano, serie = chave
@@ -536,7 +541,7 @@ def incorpora_site(atos, site):
                     st["rejeitado_assunto"] += 1   # mesmo número, assuntos sem nada em comum: atos diferentes
                     alvo = None
         if alvo is not None:
-            alvo["site"] = {"arq": arquivos, "txt": texto_site, "rev": rev_site}
+            alvo["site"] = {"arq": arquivos, "txt": texto_site, "rev": rev_site, "nv": novo}
             st["fundidos"] += 1
         else:
             fam = chave[0] if chave[0] != "SEMNUM" else classifica(nome)[1]
@@ -555,7 +560,11 @@ def incorpora_site(atos, site):
             novos.append({"tipo": rot, "fam": fam, "nome": nome, "pub": "", "veic": "", "dpub": None,
                           "ano": chave[2], "num": chave[1] if chave[0] != "SEMNUM" else None,
                           "anum": chave[2] if chave[0] != "SEMNUM" else None, "un": un, "ementa": texto_site,
-                          "notas": [], "pg": None, "site": {"arq": arquivos, "txt": texto_site, "rev": rev_site}, "pasta": d0["pasta"], "assunto": assunto})
+                          "notas": [], "pg": None, "site": {"arq": arquivos, "txt": texto_site, "rev": rev_site, "nv": novo}, "pasta": d0["pasta"], "assunto": assunto})
+            # data de entrada no portal: só a partir de 2024 ela acompanha a publicação (antes disso reflete a migração do portal)
+            orig = sorted((x[0].get("criado") or "")[:10] for x in docs if x[0].get("criado") and not compilada(x)) or criados
+            if orig and chave[2] and chave[2] >= 2024 and int(orig[0][:4]) in (chave[2], chave[2] + 1):
+                novos[-1]["dportal"] = orig[0]
             st["so_site"] += 1
         st["arquivos"] += len(docs)
     base = len(atos)
@@ -673,6 +682,9 @@ def main():
         st_site = incorpora_site(atos, site)
         site_meta = {"coletado_em": site.get("coletado_em"), "n_docs": len(site["docs"]), **st_site,
                      "parcial": bool(site.get("parcial")), "secoes_incompletas": site.get("secoes_incompletas") or {}}
+        inc = [x["em"] for x in site.get("incrementos", []) if x.get("em")]
+        if inc: site_meta["ultima_coleta"] = inc[-1]
+        if len(inc) >= 2: site_meta["novos_desde"] = inc[-2]
 
     # índice para casamento
     idx = collections.defaultdict(list)
@@ -778,6 +790,27 @@ def main():
                         trecho = norm(a["ementa"][s - 40:s])
                         if not re.search(r"\b(art|arts|inciso|incisos|§|paragrafo|alinea|item|anexo|dispositivo)", trecho):
                             revog_por_ementa.setdefault(t, a["id"])
+        # ato só do portal cujo título (assunto) abre com "Alteração da RA nº X" / "Altera o Ato ..." / "Revoga ...":
+        # o título é escrito pelo Tribunal (confiável), ao contrário do resumo longo do portal
+        mt = re.match(r"^\s*(altera[cç][aã]o|altera|revoga[cç][aã]o|revoga)\b", a.get("assunto") or "", re.I) if do_site else None
+        if mt:
+            verbo = "altera" if norm(mt.group(1)).startswith("altera") else "revoga"
+            assunto = re.sub(r"(?<![\d/])(\d{1,4})-((?:19|20)\d\d)(?!\d)", r"\1/\2", a["assunto"])   # "93-2011"
+            cit = [c for c in citacoes(assunto) if c[5] < 120 and (c[0], c[1], c[2]) != (a["fam"], a["num"], a["anum"])]
+            if cit:
+                fam, num, ano, dpub, sig, s, e = cit[0]
+                ids, q = casa(fam, num, ano, dpub, sig, a["id"])
+                if ids and q != "ambiguo":
+                    for r in refs:
+                        if r["de"] == "ementa" and r["rel"] == "cita" and set(r["ids"]) & set(ids):
+                            r["rel"] = verbo
+                    for t in ids:
+                        ent = entrada_rel[t]
+                        ent[:] = [x for x in ent if not (x["id"] == a["id"] and x["rel"] == "cita (ementa)")]
+                        ent.append({"rel": verbo + " (ementa)", "id": a["id"], "inv": True})
+                        parcial = re.search(r"\b(art|arts|inciso|incisos|§|paragrafo|alinea|item|anexo|dispositivo|parcial)", norm(assunto[:e + 40]))
+                        if verbo == "revoga" and not parcial and (atos[t]["ano"] or 0) <= (a["ano"] or 0):
+                            revog_por_ementa.setdefault(t, a["id"])
         a["refs"] = refs
 
     # status
@@ -840,6 +873,8 @@ def main():
                 o["ds"] = a["site"]["txt"]
             if a.get("pasta"): o["ps"] = a["pasta"]
         if a.get("rev_por") is not None: o["rp"] = a["rev_por"]
+        if a.get("dportal"): o["dp"] = a["dportal"]
+        if a.get("site", {}).get("nv"): o["nv"] = 1
         if a["refs"]: o["r"] = [{k: v for k, v in r.items()} for r in a["refs"]]
         if a["ent"]: o["x"] = a["ent"]
         enx.append(o)

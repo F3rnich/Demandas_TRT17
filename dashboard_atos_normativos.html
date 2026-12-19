@@ -110,6 +110,8 @@
   .tag.tema{background:var(--soft);color:var(--navy);cursor:pointer;font-weight:600}
   .tag.tema:hover{background:var(--blue-bg)}
   .tag.col{background:#EAF2EA;color:#2F6B3A}
+  .tag.novo{background:var(--navy);color:#fff}
+  .count a.nvl{font-weight:700}
   .emvig{font-size:.82rem;color:var(--green);font-weight:600}
   .emvig a{color:var(--green);text-decoration:underline;cursor:pointer}
   mark{background:#FFF0A8;color:inherit;padding:0 1px;border-radius:2px}
@@ -437,11 +439,12 @@ const ST_FILTRO = {compilacao:'só atos da compilação'};
 const ST_COR = {revogado:'#B03A2E', alterado:'#E0AE00', sem_registro:'#1E6B3A', site:'#4F86B5', citado:'#9AA8B4'};
 const ABREV = {ra:'resolucao administrativa', os:'ordem de servico', in:'instrucao normativa', er:'emenda regimental',
   prov:'provimento', port:'portaria', rec:'recomendacao', nt:'nota tecnica', ac:'ato conjunto'};
-const ST0 = () => ({q:'', sit:'v', nat:'g', tema:'', col:'', tipo:'', s:'', un:'', veic:'', a0:'', a1:'', onde:'tudo', ord:'rel'});
+const ST0 = () => ({q:'', sit:'v', nat:'g', tema:'', col:'', tipo:'', s:'', un:'', veic:'', a0:'', a1:'', onde:'tudo', ord:'rel', nv:''});
 
 let D, A, META, HAY = [], CIT = [];
 let st = ST0();
 let ocultos = 0, revOc = 0, ecLista = [];
+let NNV = 0, DNV = '';   // atos novos no portal desde a coleta anterior
 let lista = [], mostrados = 0, termos = null;
 let pilha = [], atual = null, empurrou = false, scroll0 = 0;
 
@@ -471,6 +474,8 @@ fetch(FONTE, {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error('HTTP ' 
 
 function init(j){
   D = j; A = j.atos; META = j.meta;
+  NNV = A.filter(a => a.nv).length;
+  DNV = META.site && META.site.novos_desde ? fmtData(META.site.novos_desde.slice(0, 10)) : '';
   CIT = new Array(A.length).fill(0);
   A.forEach(a => {
     const nome = prep(a.n), em = prep(a.e), no = prep((a.o || []).join(' '));
@@ -566,10 +571,12 @@ function filtra(){
   const res = [];
   // busca por número ("RA 49/2026") encontra o ato qualquer que seja a natureza ou a situação
   const porNumero = !!termos && termos.todos.some(t => /^\d+\/\d{4}$/.test(t));
-  const usaNat = st.nat !== 't' && !porNumero;
-  const usaSit = !st.s && !porNumero && st.sit !== 't';
+  // "novos desde a última coleta": mostra todos os que entraram, de qualquer natureza ou situação
+  const usaNat = st.nat !== 't' && !porNumero && !st.nv;
+  const usaSit = !st.s && !porNumero && st.sit !== 't' && !st.nv;
   ocultos = 0; revOc = 0; const ec = [];
   for (const a of A){
+    if (st.nv && !a.nv) continue;
     if (st.tema !== '' && !(a.tm || []).includes(+st.tema)) continue;
     if (st.col === '1' && !a.cl) continue;
     if (st.col === '0' && a.cl) continue;
@@ -614,7 +621,7 @@ function filtra(){
     res.push([a, sc]);
   }
   const ord = st.ord === 'rel' && !termos ? 'rel0' : st.ord;
-  const chave = a => (a.d ? a.d.padEnd(10, '-00') : String(a.a || 0) + '-00-00') + (a.s === 'citado' ? '1' : '0') + String(a.i).padStart(5, '0');
+  const chave = a => (a.d ? a.d.padEnd(10, '-00') : a.dp ? a.dp : String(a.a || 0) + '-00-00') + (a.s === 'citado' ? '1' : '0') + String(a.i).padStart(5, '0');
   const vig = a => a.s === 'revogado' || a.s === 'citado' ? 0 : 1;
   // em "Todos", a mesma relevância põe o ato em vigor antes do revogado
   if (ord === 'rel') res.sort((x, y) => y[1] - x[1] || vig(y[0]) - vig(x[0]) || (chave(y[0]) > chave(x[0]) ? 1 : -1));
@@ -646,11 +653,14 @@ function roda(){
   lista = filtra(); mostrados = 0;
   $('res').innerHTML = '';
   const n = lista.length;
-  const sitTxt = st.s ? '' : st.sit === 'v' ? ' em vigor' : st.sit === 'r' ? ' revogados' : '';
+  const sitTxt = st.s || st.nv ? '' : st.sit === 'v' ? ' em vigor' : st.sit === 'r' ? ' revogados' : '';
   const sobre = termos ? ` sobre “${esc(st.q.trim())}”` : st.tema !== '' ? ` no tema ${esc(META.temas[+st.tema].tema)}` : '';
   $('count').innerHTML = `<b>${n.toLocaleString('pt-BR')} ato${n === 1 ? '' : 's'}</b>${sitTxt}${sobre}` +
     (n && st.ord === 'rel' && st.sit !== 'r' && (termos || st.tema !== '') ? ' <span class="dim">· mais relevantes primeiro; textos compilados em vigor têm prioridade</span>' : '') +
     (ocultos && st.nat === 'g' ? ` <span class="dim">· <a href="#" id="ver-ec">+ ${ocultos.toLocaleString('pt-BR')} de efeito concreto</a>${termos ? ' (em bloco separado abaixo)' : ''}</span>` : '');
+  const nNv = NNV && !st.nv && !termos ? ` <span class="dim">· <a href="#" class="nvl" id="ver-nv">${NNV} novo${NNV > 1 ? 's' : ''} no portal desde ${DNV}</a></span>` : '';
+  if (nNv) $('count').insertAdjacentHTML('beforeend', nNv);
+  const vn = $('ver-nv'); if (vn) vn.onclick = e => { e.preventDefault(); st.nv = '1'; st.ord = 'rec'; aplicaUI(); roda(); window.scrollTo(0, 0); };
   const ve = $('ver-ec'); if (ve) ve.onclick = e => { e.preventDefault(); st.nat = 't'; aplicaUI(); roda(); };
   if (!n) $('res').innerHTML = `<div class="vazio">Nenhum ato atende à busca e aos filtros.${revOc ? '' : ' Tente menos palavras, troque “Buscar o texto em” (Mais filtros) para incluir as notas, ou limpe os filtros.'}</div>`;
   mais(); hist(); chips(); escreveHash();
@@ -690,7 +700,7 @@ function podeDestacar(a){
 }
 
 function tagsDe(a, max){
-  return `<span class="tag tp">${esc(a.t)}</span><span class="tag ${a.s}">${ST_CURTO[a.s]}</span>` +
+  return (a.nv ? `<span class="tag novo" title="Entrou no portal do TRT-17 desde a coleta de ${DNV}">Novo</span>` : '') + `<span class="tag tp">${esc(a.t)}</span><span class="tag ${a.s}">${ST_CURTO[a.s]}</span>` +
     (a.cp ? (() => { const c = compilado(a); return `<span class="tag cpl">Texto compilado${c && c[3] ? ' · ' + esc(dtComp(c[3])) : ''}</span>`; })() : '') +
     (a.k === 'e' && st.nat !== 'e' ? '<span class="tag gr">efeito concreto</span>' : '') +
     (a.cl ? '<span class="tag col">colegiado</span>' : '') +
@@ -723,7 +733,7 @@ function cartao(a, dest){
   return `<article class="ato ${a.s}" data-i="${a.i}" tabindex="0">
     <div class="tags">${tagsDe(a, 1)}</div>
     <div class="acts">${botoesTexto(a, false)}<button class="btn" data-abre="${a.i}">Ficha</button></div>
-    <div class="ttl">${realca(a.n)} <span class="pub">${esc(a.p || (a.f === 's' ? 'publicação: ' + (a.a || 's/ano') : ''))}</span></div>
+    <div class="ttl">${realca(a.n)} <span class="pub">${esc(a.p || (a.f === 's' ? (a.dp ? 'no portal em ' + fmtData(a.dp) : 'publicação: ' + (a.a || 's/ano')) : ''))}</span></div>
     <div class="em">${a.s === 'citado' ? '<span style="color:var(--txt-3)">Sem ementa. Citações: </span>' : ''}${realca(a.e) || '<i style="color:var(--txt-3)">(sem ementa na compilação)</i>'}</div>
     ${v && v.ato ? `<div class="emvig">→ em vigor hoje: <a data-go="${v.ato.i}">${esc(v.ato.n)}</a>${v.ato.cp ? ' (texto compilado)' : ''}</div>` : ''}
   </article>`;
@@ -767,6 +777,7 @@ function chips(){
   if (st.col) c.push(['col', st.col === '1' ? 'Só colegiados' : 'Sem colegiados']);
   if (st.veic) c.push(['veic', 'Origem: ' + ({cp:'com texto compilado', pdf:'com PDF no site', cs:'compilação e site', c:'só compilação', s:'só no site'}[st.veic] || st.veic)]);
   if (st.a0 || st.a1) c.push(['ano', 'Ano: ' + (st.a0 === st.a1 ? st.a0 : (st.a0 || '…') + '–' + (st.a1 || '…'))]);
+  if (st.nv) c.push(['nv', 'Só novos no portal desde ' + DNV]);
   if (st.onde !== 'tudo') c.push(['onde', st.onde === 'nome' ? 'Busca só no título' : 'Busca no título e ementa']);
   $('ativos').innerHTML = c.length ? 'Filtros extras: ' + c.map(([k, t]) => `<button data-k="${k}" aria-label="Remover filtro ${esc(t)}">${esc(t)}</button>`).join('') : '';
   $('ativos').querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -780,7 +791,7 @@ function chips(){
 const RX_REVOGADOR = /^(revogad|suprimid|cessad|tornad)/;
 const RX_ALTERADOR = /^(alterad|rerratific|retificad|acrescid|complementad|modificad|prorrogad|republicad|regulamentad)/;
 const RX_ALT_EMENTA = /^(altera|acrescenta|complementa|retifica|prorroga|republica|regulamenta)$/;
-const dataDe = x => x.d ? (x.d.length === 7 ? x.d + '-00' : x.d) : (x.a ? x.a + '-00-00' : '');
+const dataDe = x => x.d ? (x.d.length === 7 ? x.d + '-00' : x.d) : x.dp ? x.dp : (x.a ? x.a + '-00-00' : '');
 function revogadores(a){
   const ids = (a.r || []).filter(r => r.de === 'nota' && RX_REVOGADOR.test(r.rel) && !/parcial/.test(r.rel)).flatMap(r => r.ids);
   if (a.rp != null) ids.push(a.rp);
@@ -923,7 +934,7 @@ function abre(id, empilha){
   // ---- navegação entre resultados
   const pos = lista.indexOf(a);
   const vq = st.q.trim() ? `“${esc(st.q.trim())}”` : st.tema !== '' ? esc(META.temas[+st.tema].tema) : '';
-  const dados = [['Tipo', a.t], ['Unidade', (a.u || []).join(', ')], ['Publicação', a.p], ['Data', fmtData(a.d) || a.a], ['Veículo', a.v],
+  const dados = [['Tipo', a.t], ['Unidade', (a.u || []).join(', ')], ['Publicação', a.p], ['Data', fmtData(a.d) || (a.dp ? fmtData(a.dp) + ' (entrada no portal do TRT-17; a publicação pode ser alguns dias antes)' : a.a)], ['Veículo', a.v],
     ['Origem', a.s === 'citado' ? 'citado em outros atos' : {c: 'compilação em PDF', s: 'portal (Legislação)', cs: 'compilação em PDF + portal'}[a.f] || ''],
     ['Página', a.f !== 's' && a.s !== 'citado' && a.pg ? 'p. ' + a.pg + ' do PDF da compilação' : ''], ['Natureza', a.k === 'e' ? 'efeito concreto' : 'norma geral']].filter(x => x[1]);
 
