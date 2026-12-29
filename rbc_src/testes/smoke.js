@@ -2,11 +2,11 @@
 const path=require('path'),fs=require('fs');
 const CALC=path.resolve(__dirname,'..','calc'), NM=CALC+'/node_modules';
 const {chromium}=require(NM+'/playwright'); const JSZip=require(NM+'/jszip'); const XLSX=require(NM+'/xlsx');
-const PAGINA=path.resolve(CALC,'..','..','calculadora_rbc.html');
+const PAGINA=process.env.PAGINA||path.resolve(CALC,'..','..','calculadora_rbc.html');
 const MAP={'jszip.min.js':'jszip/dist/jszip.min.js','xlsx.full.min.js':'xlsx/dist/xlsx.full.min.js','pdf.min.js':'pdfjs-dist/build/pdf.min.js','pdf.worker.min.js':'pdfjs-dist/build/pdf.worker.min.js','exceljs.min.js':'exceljs/dist/exceljs.min.js'};
 let falhas=0; const ok=(c,m)=>{ if(!c) falhas++; console.log((c?'OK   ':'FALHA')+' '+m); };
 (async()=>{
- const b=await chromium.launch(); const ctx=await b.newContext({viewport:{width:1440,height:900},acceptDownloads:true});
+ const b=await chromium.launch(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{}); const ctx=await b.newContext({viewport:{width:1440,height:900},acceptDownloads:true});
  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(String(e))); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  await ctx.route(/cdnjs/,r=>r.fulfill({path:NM+'/'+MAP[r.request().url().split('/').pop()],contentType:'application/javascript'}));
  await ctx.route(/fonts\.(googleapis|gstatic)/,r=>r.fulfill({body:'',contentType:'text/css'}));
@@ -83,6 +83,37 @@ let falhas=0; const ok=(c,m)=>{ if(!c) falhas++; console.log((c?'OK   ':'FALHA')
    ok(q.aviso,'aviso do ingresso deduzido na conferência');
    ok(e4.length===0,'ingresso deduzido sem erro de JavaScript '+e4.join(' | '));
    await p4.close(); }
+ // ---- mês só com férias adiantadas no fim da ficha (dez/2026 paga férias com competência jan/2027): fora da RBC e da conferência
+ { const pss=x=>require(CALC+'/rbc_core.js').pssDevida(x,'2026-10',false), VB=6884.20, GAJ=9637.88;
+   const rows=[]; const lan=(ano,mes,cod,desc,nat,v)=>rows.push({'Ano':ano,'Mês':mes,'Tipo':0,'Código Rubrica':cod,'Descrição Rubrica':desc,'Tipo Rubrica':nat,'Sequencial Rubrica':0,'Valor Rubrica':v});
+   for(let m=8;m<=12;m++){ lan(2026,m,'1','VENCIMENTO LEI 11416/06','R',VB); lan(2026,m,'2','GRAT.ATIV.JUDIC. LEI 11416/06','R',GAJ); lan(2026,m,'5','PREVIDENCIA SOCIAL','D',pss(VB+GAJ)); }
+   lan(2027,1,'9','ADICIONAL DE FERIAS 1/3','R',5507.36);
+   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Ficha'); const fx=require('os').tmpdir()+'/ficha_ferias.xlsx'; XLSX.writeFile(wb,fx);
+   const p5=await ctx.newPage(); const e5=[]; p5.on('pageerror',e=>e5.push(String(e)));
+   await p5.goto('file://'+PAGINA); await p5.waitForTimeout(500); await p5.setInputFiles('#fileTudo',[fx]);
+   await p5.waitForFunction(()=>/ignorado/.test(document.getElementById('tudoSt').textContent),null,{timeout:60000}); await p5.waitForTimeout(800);
+   const ler=()=>p5.evaluate(()=>{const S=window.__RBC_STATE, R=S.res; return {ult:R.linhas[R.linhas.length-1].comp, dif:R.resumo.dif, gn:R.gns.map(g=>g.ano).join(), a27:(R.porAno.find(a=>a.ano==='2027')||{conferir:false}).conferir, cmp:S.cmp.filter(m=>m.itens.length&&m.comp>'2026-08').map(m=>m.comp).join(), aviso:(document.getElementById('cobertura').textContent.match(/só com lançamento avulso[^.]*\.[^.]*\.[^.]*/)||[''])[0]};});
+   const q=await ler();
+   ok(q.ult==='2026-12'&&q.gn==='2026','férias adiantadas: RBC termina em dez/2026, sem 13º de 2027 ('+q.ult+'; '+q.gn+')');
+   ok(Math.abs(q.dif)<0.05&&!q.cmp,'férias adiantadas: sem diferença de contribuição nem de remuneração ('+q.dif+'; '+q.cmp+')');
+   ok(/última folha/.test(q.aviso),'férias adiantadas: aviso na conferência');
+   await p5.evaluate(()=>{const e=document.getElementById('fim'); e.value='2027-01-31'; e.dispatchEvent(new Event('change',{bubbles:true}));}); await p5.waitForTimeout(500);
+   const q2=await ler(); ok(q2.ult==='2027-01'&&!q2.a27&&Math.abs(q2.dif)<0.05&&!q2.cmp&&/ajuste a data/.test(await p5.textContent('#cobertura')),'desligamento informado em jan/2027: mês fica na RBC, sem acusar diferença, com aviso');
+   ok(e5.length===0,'férias adiantadas sem erro de JavaScript '+e5.join(' | ')); await p5.close(); }
+ // ---- relatórios de substituição (leiautes sintéticos): códigos variados, coluna de portaria antes das datas, dois arquivos somados
+ { const RR=require(CALC+'/relatorios.js'); const pg=ls=>[{items:ls.flatMap((l,i)=>l.map(([str,x])=>({str,x,y:20+i*12,w:str.length*5})))}];
+   const j=r=>r.map(x=>[x.cod,x.ini,x.fim].join(' ')).join('; ');
+   const a=RR.parseSubstituicoes(pg([[['RELATÓRIO DE SUBSTITUIÇÕES',50]],[['Data de Exercício: 10/02/2020',50]],[['Função',50],['Publicação',150],['Início',250],['Término',330]],[['FC 5',50],['01/03/2025',150],['10/03/2025',250],['19/03/2025',330]],[['CJ-3',50],['02/04/2025',150],['07/04/2025',250],['11/04/2025',330]]]));
+   ok(j(a)==='FC-05 2025-03-10 2025-03-19; CJ-03 2025-04-07 2025-04-11','substituição em colunas: '+j(a));
+   const c=RR.parseSubstituicoes(pg([[['Substituições',50]],[['Função: FC05 CHEFE DE SEÇÃO',50]],[['03/02/2026 a 12/02/2026',50]],[['16/02/2026 a 20/02/2026',50]],[['Emitido em 29/12/2026',50]]]));
+   ok(j(c)==='FC-05 2026-02-03 2026-02-12; FC-05 2026-02-16 2026-02-20','substituição agrupada por função: '+j(c));
+   const p6=await ctx.newPage(); const e6=[]; p6.on('pageerror',e=>e6.push(String(e))); await p6.goto('file://'+PAGINA); await p6.waitForTimeout(500);
+   const csv=(n,l)=>({name:n,mimeType:'text/csv',buffer:Buffer.from('Função substituída;Início;Fim\n'+l)});
+   await p6.setInputFiles('#fileRel',[csv('subst1.csv','FC-05;10/03/2025;19/03/2025'),csv('subst2.csv','FC-05;07/04/2025;11/04/2025')]); await p6.waitForTimeout(1200);
+   const n=await p6.evaluate(()=>window.__RBC_STATE.rel.SUBSTITUICOES.length); ok(n===2,'dois relatórios de substituição se somam ('+n+' linhas)');
+   await p6.setInputFiles('#fileRel',[csv('subst2.csv','FC-05;07/04/2025;14/04/2025')]); await p6.waitForTimeout(800);
+   const n2=await p6.evaluate(()=>window.__RBC_STATE.rel.SUBSTITUICOES.map(r=>r.fim).join()); ok(n2==='2025-03-19,2025-04-14','arquivo reenviado troca só as próprias linhas ('+n2+')');
+   ok(e6.length===0,'substituições sem erro de JavaScript '+e6.join(' | ')); await p6.close(); }
  await b.close();
  process.exitCode=falhas?1:0;
 })();

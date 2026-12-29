@@ -10,7 +10,7 @@ Junte numa pasta tudo o que veio no processo. A calculadora separa os arquivos s
 |---|---|---|
 | Ficha financeira | Planilha do sistema antigo (.xls), Big Grid do FolhaWeb, PDFs do FolhaWeb, do SGRH e do CSJT, ficha antiga em PDF, relatório de remuneração do SGRH (.xlt) | Valores pagos e contribuição descontada, mês a mês. É a base da RBC |
 | CTC ou declaração de tempo | PDF em texto ou digitalizado pelo SEI (lido por imagem) | Nome, matrícula, períodos, progressões, funções, VPNI, teto |
-| Relatórios do RH | Progressão, funções e substituições, VPNI (PDF) | Completam ou conferem o que a CTC traz |
+| Relatórios do RH | Progressão, funções e substituições, VPNI (PDF). Pode haver mais de um relatório de substituição: as linhas se somam | Completam ou conferem o que a CTC traz |
 | RBC anterior (se houver) | Certidão em .docx ou PDF em texto; planilha de trabalho da DIPROF (.xls) | Comparação mês a mês com a RBC nova |
 
 - Pode arrastar a pasta inteira, um .zip ou arquivos soltos. E-mails e documentos sem relação com a RBC são ignorados e listados como "ignorados".

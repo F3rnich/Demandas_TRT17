@@ -240,3 +240,9 @@ Regressões que ficam (5 meses, explicadas): pro rata com divisor 30 em RRC anti
 
 - Fonte: `rbc_src/guia/guia_rbc.md`; página: `python3 rbc_src/guia/build_guia.py` → `guia_rbc.html` na raiz (precisa de pandoc). Botão "Como usar a calculadora" no cabeçalho e atalhos "?" ao lado de "A resolver" e "Mês a mês", que abrem a seção do guia (ids sem acento, gerados por `build_guia.py`). Registrado em `checks.json`; o teste rápido confere os links e as âncoras (30 verificações).
 - Ao mudar a calculadora de modo que o usuário perceba (avisos, botões, mapa, regras), atualizar o guia no mesmo envio.
+
+### Mês avulso no fim da ficha e relatórios de substituição (29/12/2026)
+
+- **Mês avulso (`mesesAvulsos`):** depois da última folha com vencimento/subsídio ou contribuição, competência que só tem lançamento avulso (férias pagas adiantadas em dezembro com competência de janeiro, acertos) não é folha do mês. Sem desligamento informado, o período termina na última folha (`S.fimAuto`). Antes, a regra "sem vencimento na ficha: cargo efetivo pela tabela" preenchia o mês, criava 1/12 de 13º e acusava a contribuição inteira como diferença. Se o desligamento informado alcança o mês, ele fica na RBC pela tabela, sai da conferência e aparece um aviso.
+- **Substituições:** os arquivos se somam (antes, o segundo relatório apagava o primeiro); arquivo reenviado com o mesmo nome troca só as próprias linhas. Código aceito em qualquer grafia ("FC05", "FC 5", "CJ-3"). PDF lido por `parseSubstituicoes` (colunas de início e fim, função em título ou em linha vizinha); linha sem código entra para completar. Relatório digitalizado não é mais tomado por progressão. **Leitor de PDF testado só com leiautes sintéticos: falta conferir com um relatório real do RH.**
+- `smoke.js` aceita `CHROMIUM` (caminho do navegador) e `PAGINA` (outra versão da página, para comparar).
