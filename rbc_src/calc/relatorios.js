@@ -76,6 +76,41 @@
     }
     return out;
   }
+  // código de função como escrito nos relatórios ("FC05", "FC 5", "FC-5", "CJ-3") no padrão da tabela ("FC-05", "CJ-03")
+  const RXCOD = /\b(FC|CJ|DAS)\s*[-–.]?\s*(\d{1,2})\b/i;
+  function codFuncao(t) { const m = RXCOD.exec(String(t || '')); return m ? m[1].toUpperCase() + '-' + m[2].padStart(2, '0') : ''; }
+  // Substituições em PDF. Feito sem relatório real (só com leiautes sintéticos), por isso não supõe um formato: cada linha com
+  // data é um período; início e fim saem das colunas do cabeçalho ou, sem ele, do primeiro par de datas em ordem; o código vem
+  // da própria linha, de linha vizinha sem data (texto quebrado na célula) ou do último título de função acima. Sem código, a
+  // linha entra assim mesmo, para o usuário completar.
+  function parseSubstituicoes(pages) {
+    const L = linhasItens(pages), txt = L.map(l => l.map(t => t.s).join(' ').normalize('NFC')), out = [];
+    const temDt = i => i >= 0 && i < L.length && temData(L[i]);
+    const rot = t => /\bIN[IÍ]CIO\b|\bINICIAL\b|DESIGNA/i.test(t) ? 'ini' : /\bFIM\b|\bFINAL\b|T[EÉ]RMINO|DISPENSA/i.test(t) ? 'fim' : null;
+    let col = null, titulo = '';
+    for (let i = 0; i < L.length; i++) {
+      if (!temDt(i)) {
+        const c = {}; for (const t of tokens(L[i])) { const r = rot(t.s); if (r && c[r] == null) c[r] = t.c; }
+        if (c.ini != null && c.fim != null) { col = c; titulo = ''; continue; }
+        if (codFuncao(txt[i]) && !(temDt(i - 1) && temDt(i + 1))) titulo = codFuncao(txt[i]);
+        continue;
+      }
+      // linhas de identificação e de emissão ("Data de Exercício: …", "Emitido em …") não são períodos
+      if (/EMITID|EMISS[ÃA]O|IMPRESS|DATA (DE |DA )?(EXERC|POSSE|NASC)|P[ÁA]GINA/i.test(txt[i])) continue;
+      const ds = []; for (const t of tokens(L[i])) { const m = /\d{1,2}\/\d{1,2}\/\d{4}/g; let x; while ((x = m.exec(t.s))) ds.push({ d: isoBR(x[0]), c: t.c }); }
+      let ini = null, fim = null;
+      if (col) {
+        const perto = k => ds.filter(x => Math.abs(x.c - col[k]) < Math.abs(x.c - col[k === 'ini' ? 'fim' : 'ini'])).sort((a, b) => Math.abs(a.c - col[k]) - Math.abs(b.c - col[k]))[0];
+        const a = perto('ini'), b = perto('fim'); if (a && b && a.d <= b.d) { ini = a.d; fim = b.d; }
+      }
+      if (!ini) for (let j = 0; j + 1 < ds.length; j++) if (ds[j].d <= ds[j + 1].d) { ini = ds[j].d; fim = ds[j + 1].d; break; }
+      if (!ini) { if (!ds.length) continue; ini = fim = ds[0].d; }   // uma data só: um dia, para não virar período sem fim
+      let cod = codFuncao(txt[i]);
+      if (!cod) for (const j of [i + 1, i - 1]) if (!cod && !temDt(j) && j >= 0 && j < L.length && Math.abs((L[j][0] || {}).y - L[i][0].y) <= 14) cod = codFuncao(txt[j]);
+      out.push({ cod: cod || titulo, ini, fim, umaData: ds.length < 2 });
+    }
+    return out;
+  }
   function parseVPNI(pages) {
     const out = [];
     for (const l of linhas(pages)) {
@@ -109,7 +144,7 @@
       const its = pg.items.filter(i => i.str && i.str.trim()).sort((a, b) => a.y - b.y || a.x - b.x);
       const ls = [];
       for (const it of its) { const l = ls[ls.length - 1]; if (l && Math.abs(l.y - it.y) <= 2.5) l.t.push(it); else ls.push({ y: it.y, t: [it] }); }
-      for (const l of ls) { l.t.sort((a, b) => a.x - b.x); out.push(l.t.map(i => ({ s: i.str.trim(), x: i.x, c: i.x + (i.w || i.str.length * 4) / 2 }))); }
+      for (const l of ls) { l.t.sort((a, b) => a.x - b.x); out.push(l.t.map(i => ({ s: i.str.trim(), y: i.y, x: i.x, c: i.x + (i.w || i.str.length * 4) / 2 }))); }
     }
     return out;
   }
@@ -531,6 +566,6 @@
     return { meta, PROGRESSAO, FUNCOES, SUBSTITUICOES, ATS, VPNI, afastamentos: afast, frequencia: freq };
   }
 
-  const api = { decodificarFonte, parseCTC, dadosServidor, tabelaRelatorio, lerCSV, dataCel, parseAQ, juntarProgressoes, parseProgressaoTexto, linhas, tipoRelatorio, parseFuncoes, parseVPNI, parseATS, parseProgressao, isoBR };
+  const api = { decodificarFonte, parseCTC, dadosServidor, tabelaRelatorio, lerCSV, dataCel, parseAQ, juntarProgressoes, parseProgressaoTexto, linhas, tipoRelatorio, codFuncao, parseSubstituicoes, parseFuncoes, parseVPNI, parseATS, parseProgressao, isoBR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RBCRelatorios = api;
 })(typeof self !== 'undefined' ? self : this);

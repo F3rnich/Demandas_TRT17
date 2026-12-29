@@ -77,7 +77,16 @@ function moedaDe(k){ return k<'1986-03'?'Cr$':k<'1989-02'?'Cz$':k<'1990-04'?'NCz
 const naMedia = k => k>='1994-07';
 // intervalos sem contribuição da CTC (dois períodos na certidão) que caem dentro do período em uso
 function lacunasEf(){ const l=(S.ctc&&S.ctc.lacunas)||[], i=iniEf(), f=fimEf(); return l.filter(x=>i&&f&&x.ini>i&&x.fim<f); }
-function fimEf(){ let v=$('fim').value; if(!v && S.recs.length){ const c=S.recs.map(r=>r.comp).sort(); v=ultimoDia(c[c.length-1]); } return v; }
+function fimEf(){ let v=$('fim').value; if(!v && S.recs.length){ const c=S.recs.map(r=>r.comp).sort(); v=ultimoDia(S.fimAuto||c[c.length-1]); } return v; }
+// Meses do fim da ficha que só têm lançamento avulso (férias pagas adiantadas em dezembro com competência de janeiro, acertos):
+// sem vencimento, subsídio nem contribuição, não são folha do mês. Devolve o último mês com folha e os avulsos depois dele.
+function mesesAvulsos(){
+  const todos=[...new Set(S.recs.map(r=>r.comp))].sort(), folha=new Set();
+  for(const r of S.recs){ if(r.folha==='G') continue; const c=S.cats[r.cod+'|'+r.desc]||RBC.classify(r.cod,r.desc);
+    if(((c==='VB'||c==='SUBSIDIO')&&r.v>0.005)||(c==='PSS'&&r.v<-0.005)) folha.add(r.comp); }
+  const ult=[...folha].sort().pop(); if(!ult) return {ult:'',avulsos:[]};
+  return {ult, avulsos:todos.filter(k=>k>ult)};
+}
 
 // ------------------------------------------------------------ PDFs
 async function pdfDoc(buf){
@@ -263,6 +272,9 @@ async function lerRelatorios(list){
         const txt=(ocrProgressao.textos||[]).join('\n');
         // CTC digitalizada: lida pelo mesmo reconhecimento de texto; o que vier é conferido pela ficha e pelo usuário
         if(/TEMPO\s+DE\s+(CONTRIBUI|SERVI)/i.test(txt) && !/RELA..O\s+DAS\s+BASES/i.test(txt)){ aplicarCTC(RR.parseCTC(txt),info,true); continue; }
+        // relatório de substituições digitalizado: não é progressão
+        if(/SUBSTITUI/i.test(txt) && !/PADR[ÃA]O/i.test(txt)){ tipo='SUBSTITUICOES';
+          rows=RR.parseSubstituicoes((ocrProgressao.textos||[]).slice(0,1).map(t=>({items:t.split('\n').map((str,i)=>({str,x:0,y:i*12,w:str.length*5}))}))); }
       } else {
         tipo=RR.tipoRelatorio(pages);
         if(tipo==='CTC'){ aplicarCTC(RR.parseCTC(pages),info,false); continue; }
@@ -276,14 +288,24 @@ async function lerRelatorios(list){
           if(d.exercicio&&!$('inicio').value){ $('inicio').value=d.exercicio; pre.push('ingresso (data de exercício)'); }
           if(pre.length) info.msgFim='preenchido a partir do relatório: '+pre.join(', ')+' — confira';
         }
-        const fn={FUNCOES:RR.parseFuncoes,SUBSTITUICOES:RR.parseFuncoes,VPNI:RR.parseVPNI,ATS:RR.parseATS,PROGRESSAO:RR.parseProgressao}[tipo];
+        const fn={FUNCOES:RR.parseFuncoes,SUBSTITUICOES:RR.parseSubstituicoes,VPNI:RR.parseVPNI,ATS:RR.parseATS,PROGRESSAO:RR.parseProgressao}[tipo];
         rows=fn(pages).map(r=>{ const o=Object.assign({},r); delete o.perda; delete o.concedido; if(!o.fim) o.fim=''; if(tipo==='PROGRESSAO') o.origem='relatorio'; if(tipo==='SUBSTITUICOES') delete o.nome; return o; });
       }
       }
+      if(tipo==='SUBSTITUICOES'){
+        // o RH costuma emitir um relatório por período: os arquivos se somam (o mesmo arquivo reenviado troca as próprias linhas)
+        S.relArqs=S.relArqs.filter(a=>a===info||a.tipo!==tipo||a.nome!==info.nome);
+        info.semCod=rows.filter(r=>!r.cod).length; info.umaData=rows.filter(r=>r.umaData).length;
+        rows=rows.map(r=>({ini:r.ini,fim:r.fim||'',cod:r.cod||'',arq:f.name}));
+        const outras=S.rel[tipo].filter(r=>r.fonte!=='CTC'&&r.arq!==f.name), ch=r=>r.ini+'|'+r.fim+'|'+r.cod, ja=new Set(outras.map(ch));
+        const novas=rows.filter(r=>!ja.has(ch(r))&&ja.add(ch(r)));
+        info.tipo=tipo; info.n=rows.length; S.rel[tipo]=rows.length?outras.concat(novas).sort((a,b)=>a.ini<b.ini?-1:a.ini>b.ini?1:0):S.rel[tipo];
+        if(info.semCod||!rows.length) S.abertos['relSUBSTITUICOES']=true;
+      } else {
       S.relArqs=S.relArqs.filter(a=>a===info||a.tipo!==tipo);
-      info.tipo=tipo; info.n=rows.length; S.rel[tipo]=rows;
+      info.tipo=tipo; info.n=rows.length; S.rel[tipo]=rows; }
       if(!rows.length) info.erro='Nenhuma linha encontrada. Preencha a tabela abaixo ou envie o mesmo relatório em CSV/XLSX.';
-      if(tipo==='SUBSTITUICOES') info.msgFim='formato ainda não testado: confira as linhas';
+      if(tipo==='SUBSTITUICOES') info.msgFim=(info.semCod?`${info.semCod} sem o código da função: preencha na tabela abaixo; `:'')+(info.umaData?`${info.umaData} com uma data só (contada como um dia); `:'')+'confira as linhas';
     }catch(e){ console.error(e); info.erro=e.message||String(e); }
     info.st='ok'; renderArqRel();
   }
@@ -371,7 +393,7 @@ function dadosServidor(){
   const atsRel=per(S.rel.ATS).filter(r=>r.pct!=null);
   return { cargo, especialidade:$('especialidade').value, espDesde:$('especialidade').value&&$('espDesde').value||null, inicio:ini, fim, lacunas:lacunasEf(),
     progressoes:prog.map(p=>({ini:p.ini,fim:p.fim||null,classe:p.classe,padrao:p.padrao,revogada:!!p.revogada,cargo:p.cargo&&p.cargo!==cargo?p.cargo:undefined})),
-    funcoes:per(S.rel.FUNCOES).filter(r=>r.cod), substituicoes:per(S.rel.SUBSTITUICOES).filter(r=>r.cod),
+    funcoes:per(S.rel.FUNCOES).map(r=>Object.assign(r,{cod:RR.codFuncao(r.cod)||r.cod})).filter(r=>r.cod), substituicoes:per(S.rel.SUBSTITUICOES).map(r=>Object.assign(r,{cod:RR.codFuncao(r.cod)||r.cod})).filter(r=>r.cod),
     vpni:per(S.rel.VPNI).filter(r=>r.cod), funcoesFicha:S.rel.FUNCOES.length?[]:funcoesDaFicha(), ats:atsRel.length?atsRel:atsDaFicha(), aq:per(S.rel.AQ).filter(r=>r.tipo), v1323:per(S.rel.V1323), aqFicha:aqDaFicha(), vpiSem1323:!S.recs.length };
 }
 // Progressão inferida da ficha: classe/padrão de cada mês pelo vencimento pago (mês cheio, folha normal). Meses sem ficha:
@@ -543,6 +565,7 @@ async function lerArquivos(list){
 // ------------------------------------------------------------ cálculo
 function ignMap(){ const o={}; for(const k in S.ignorar) o[k]=true; return o; }
 function calc(){ ajustarCargo();
+  { const m=mesesAvulsos(); S.avulsos=m.avulsos; S.fimAuto=m.avulsos.length?m.ult:''; }
   S.iniAuto=''; let ini=iniEf(); const fim=fimEf();
   S.res=null;
   S.tetoAuto=RBC.detectarTeto(S.recs, ini);
@@ -558,12 +581,14 @@ function calc(){ ajustarCargo();
       if(S.recs.length){ const g=gaeIncidenciaFicha(); if(g){ S.gaeAuto=g; rg.gaeDesde=g; S.res = RBC.calcular(S.recs,{inicio:ini, fim, lacunas:lacunasEf(), cats:S.cats, refs:S.refs, tabela:TABELA, regras:rg, manual:S.manual, ignorarAloc:ignMap()}); } } }
     catch(e){ console.error(e); S.res=null; }
   }
+  // desligamento informado que alcança mês só com lançamento avulso: o mês fica na RBC pela tabela, mas não há folha a conferir
+  if(S.res) for(const l of S.res.linhas) if(S.avulsos.includes(l.comp)){ l.conferir=false; l.avulso=true; }
   if(aplicarSugestoes()) renderRelTabelas();
   S.esp=null; S.cmp=null; S.espBy={};
   const d=dadosServidor();
   if(d){ try{ S.esp=E.calcularEsperada(BASE,d,Object.assign(regrasCalc(),{aqTreinAnos:S.res?S.res.aqTreinAnos:{},
     // ficha com competência própria (Big Grid: "Ano/Mês" × "Ano/Mês Folha"): a substituição já está no mês do exercício
-    substMesSeguinte:!S.recs.some(r=>/SUBSTITU/i.test(r.desc||'')&&r.pago&&r.pago!==r.comp)})); for(const l of S.esp.linhas) S.espBy[l.comp]=l; if(S.res&&S.recs.length) S.cmp=E.comparar(S.esp,S.res); /* sem ficha não há pago para comparar */ }catch(e){ console.error(e); S.esp=null; } }
+    substMesSeguinte:!S.recs.some(r=>/SUBSTITU/i.test(r.desc||'')&&r.pago&&r.pago!==r.comp)})); for(const l of S.esp.linhas) S.espBy[l.comp]=l; if(S.res&&S.recs.length) S.cmp=E.comparar(S.esp,S.res).filter(m=>!S.avulsos.includes(m.comp)); /* sem ficha não há pago para comparar */ }catch(e){ console.error(e); S.esp=null; } }
   limitarRetroativos();
   aplicarTabelaAntiga();
   aplicarSemFicha();
@@ -946,7 +971,7 @@ function renderTudo(){
   { const temEsp=!!$('especialidade').value; $('espDesde').disabled=!temEsp; if(!temEsp) $('espDesde').value=''; $('espAjuda').textContent=temEsp?'Em branco = data de posse':'Escolha a especialidade para informar'; }
   $('inicioDica').textContent=$('inicio').value&&$('inicio').value<'1994-07-01'?'Antes de 07/1994: moeda da época, fora da média':'Data de posse';
   renderArquivos(); renderCobertura(); renderPrevia();
-  { const n=S.rel.PROGRESSAO.length+S.rel.FUNCOES.length+S.rel.ATS.length+S.rel.VPNI.length; $('tabelasResumo').textContent=nInc?`(${nInc} linha(s) a conferir)`:n?`(${n} linha(s) lidas)`:'(nenhuma: deduzidas da ficha)'; if(nInc) $('tabelasBox').open=true; }
+  { const n=S.rel.PROGRESSAO.length+S.rel.FUNCOES.length+S.rel.SUBSTITUICOES.length+S.rel.ATS.length+S.rel.VPNI.length; $('tabelasResumo').textContent=nInc?`(${nInc} linha(s) a conferir)`:n?`(${n} linha(s) lidas)`:'(nenhuma: deduzidas da ficha)'; if(nInc) $('tabelasBox').open=true; }
   $('r_gasAte').disabled=$('r_gas').checked;
   if(S.etapa===2&&C) renderConferencia(C);
   $('x_rbc').disabled=!S.res;
@@ -969,12 +994,13 @@ function renderCobertura(){
   const el=$('cobertura'); if(!S.res){ el.innerHTML=S.recs.length?'<div class="aviso att"><span class="ic">!</span><div>Confira as datas de ingresso e desligamento na etapa 1.</div></div>':''; return; }
   const ls=S.res.linhas, ehBorda=l=>l===ls[0]||l===ls[ls.length-1];
   const avIni=S.iniInfo&&!$('inicio').value?`<div class="aviso att"><span class="ic">!</span><div>Ingresso deduzido da ficha: <b>${brData(S.iniInfo.data)}</b> (vencimento de ${mesTxt(S.iniInfo.comp)} pago por ${S.iniInfo.dias}/${S.iniInfo.dv} do mês seguinte). Confira com o processo e, se for outro, informe na etapa 1.</div></div>`:'';
+  const av=S.avulsos||[], avDentro=av.filter(k=>k<=ls[ls.length-1].comp), avFim=av.length?`<div class="aviso ${avDentro.length?'att':'info'}"><span class="ic">${avDentro.length?'!':'i'}</span><div>A ficha traz ${faixas(av)} só com lançamento avulso (ex.: férias pagas adiantadas), sem vencimento nem contribuição. ${avDentro.length?`O desligamento informado (${brData(fimEf())}) inclui ${faixas(avDentro)} na RBC pela tabela: se a folha desse mês ainda não foi paga, ajuste a data na etapa 1.`:`A RBC vai até ${mesTxt(ls[ls.length-1].comp)}, a última folha com remuneração. Se houve desligamento depois disso, informe a data na etapa 1.`}</div></div>`:'';
   // mês de ingresso/desligamento sem ficha, mas com valor ligado a ele (atrasado da folha seguinte), não é falta de ficha
   const sem=ls.filter(l=>!l.fonte&&!l.daTabela&&!(ehBorda(l)&&Math.abs(l.total)>0.005)).map(l=>l.comp);
   const tab=ls.filter(l=>!l.fonte&&l.daTabela&&!l.borda).map(l=>l.comp), borda=ls.filter(l=>!l.fonte&&(l.borda||(ehBorda(l)&&!l.daTabela&&Math.abs(l.total)>0.005)));
   const semBorda=sem.filter(k=>ehBorda(ls.find(l=>l.comp===k))), semMeio=sem.filter(k=>!semBorda.includes(k));
   if(!S.recs.length){ el.innerHTML=`<div class="aviso info"><span class="ic">i</span><div>Sem ficha financeira: toda a RBC, de ${mesTxt(ls[0].comp)} a ${mesTxt(ls[ls.length-1].comp)}, sai da tabela de remuneração, pela classe e padrão da etapa 1, com pro rata pelos dias de exercício no ${ls.length>1?'primeiro e no último mês':'mês'}. Função e substituição só entram com opção pela contribuição: lance em "Ajustes da RBC" se for o caso.</div></div>`; return; }
-  el.innerHTML = avIni + (borda.length?`<div class="aviso info"><span class="ic">i</span><div>${borda.map(l=>`${mesTxt(l.comp)} (${l===ls[0]?'mês de ingresso':'mês de desligamento'}) não tem ficha própria: ${l.borda?'a RBC usa a tabela pelos dias de exercício':'o valor veio como atrasado na folha seguinte'}.`).join(' ')} Confira o detalhe do mês no mapa mês a mês.</div></div>`:'') + (semBorda.length?`<div class="aviso info"><span class="ic">i</span><div>${semBorda.map(mesTxt).join(' e ')} (início ou fim do período) não tem ficha própria. O proporcional costuma vir na folha seguinte; com a progressão informada na etapa 1, a RBC usa a tabela pelos dias de exercício.</div></div>`:'') + (tab.length?`<div class="aviso info"><span class="ic">i</span><div>Sem ficha em <b>${faixas(tab)}</b>: a RBC desses meses sai da tabela de remuneração (classe e padrão da etapa 1). Função e substituição sem tabela precisam ser lançadas em "Ajustes da RBC" (lançar outro valor).</div></div>`:'') + (semMeio.length
+  el.innerHTML = avIni + avFim + (borda.length?`<div class="aviso info"><span class="ic">i</span><div>${borda.map(l=>`${mesTxt(l.comp)} (${l===ls[0]?'mês de ingresso':'mês de desligamento'}) não tem ficha própria: ${l.borda?'a RBC usa a tabela pelos dias de exercício':'o valor veio como atrasado na folha seguinte'}.`).join(' ')} Confira o detalhe do mês no mapa mês a mês.</div></div>`:'') + (semBorda.length?`<div class="aviso info"><span class="ic">i</span><div>${semBorda.map(mesTxt).join(' e ')} (início ou fim do período) não tem ficha própria. O proporcional costuma vir na folha seguinte; com a progressão informada na etapa 1, a RBC usa a tabela pelos dias de exercício.</div></div>`:'') + (tab.length?`<div class="aviso info"><span class="ic">i</span><div>Sem ficha em <b>${faixas(tab)}</b>: a RBC desses meses sai da tabela de remuneração (classe e padrão da etapa 1). Função e substituição sem tabela precisam ser lançadas em "Ajustes da RBC" (lançar outro valor).</div></div>`:'') + (semMeio.length
     ? `<div class="aviso att"><span class="ic">!</span><div>Falta a ficha de ${semMeio.length} mês(es): <b>${faixas(semMeio)}</b>. Esses meses sairão zerados na RBC. Envie a ficha que cobre esse intervalo.</div></div>`
     : (tab.length||borda.length||semBorda.length)?'':`<div class="aviso ok"><span class="ic">✓</span><div>A ficha cobre todo o período, de ${mesTxt(S.res.meses[0])} a ${mesTxt(S.res.meses[S.res.meses.length-1])}.</div></div>`);
 }
