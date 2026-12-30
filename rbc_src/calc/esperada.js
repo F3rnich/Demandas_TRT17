@@ -150,7 +150,13 @@
           for (const p of vp) { const cd = codEf(p.cod); const c = porCod[cd] || (porCod[cd] = { adm: 0, jud: 0, tipo: p.tipo }); if (/JUD/i.test(p.natureza)) c.jud++; else c.adm++; }
           for (const cod in porCod) {
             const c = porCod[cod], den = /QUINT/i.test(c.tipo) ? 5 : 10;
-            const vt = valorVPNI(ix, cod, c.adm + c.jud, den, dt), va = valorVPNI(ix, cod, c.adm, den, dt);
+            let vt = valorVPNI(ix, cod, c.adm + c.jud, den, dt), va = valorVPNI(ix, cod, c.adm, den, dt);
+            // antes de 1997 não há tabela de quintos/décimos: a parcela é a fração da gratificação da função exercida (Lei 8.911/94),
+            // tirada da ficha. O código da CTC (ex.: FC-03) é o da estrutura da Lei 9.421/96 e não serve para a tabela da época
+            if (vt == null && dt < '1997-01-01') {
+              const ff = naFaixa(dados.funcoesFicha, dt), vf = ff.length === 1 ? valorFuncao(ix, ff[0].cod, dt) : null;
+              if (vf != null) { vt = vf * (c.adm + c.jud) / den; va = vf * c.adm / den; info.vpniFuncao = { cod: ff[0].cod, valor: vf, fr: `${c.adm + c.jud}/${den}` }; }
+            }
             if (vt == null) { aviso(k, `Sem tabela de VPNI para ${c.adm + c.jud}/${den} ${cod}`); continue; }
             info.vpni.add(`${c.adm + c.jud}/${den} ${cod}` + (c.jud ? ` (${c.jud}/${den} judicial)` : ''));
             add('VPNI', (va || 0) * wd);
@@ -191,7 +197,7 @@
       }
       dia = null; const vCheio = {}; for (const c in (ultDia || {})) vCheio[c] = r2(ultDia[c]);
       for (const c in v) v[c] = r2(v[c]);
-      linhas.push({ comp: k, v, vCheio, ref: [...info.ref].join(' / '), refCurta: [...info.refc].join('/'), funcao: [...info.funcao].join(' / '), subst: [...info.subst].join(' / '), aq: info.aq.join(' / '), vpni: [...info.vpni].join(' / '), atsPct: info.ats, fontes: [...fontes] });
+      linhas.push({ comp: k, v, vCheio, ref: [...info.ref].join(' / '), refCurta: [...info.refc].join('/'), funcao: [...info.funcao].join(' / '), subst: [...info.subst].join(' / '), aq: info.aq.join(' / '), vpni: [...info.vpni].join(' / '), vpniFuncao: info.vpniFuncao, atsPct: info.ats, fontes: [...fontes] });
     }
     // substituição: a folha paga no mês seguinte ao exercício (lançada depois da frequência); a do último mês entra na rescisão.
     // Só depois de fcAte: até lá a função integra a RBC pela competência (regra "função pela tabela")

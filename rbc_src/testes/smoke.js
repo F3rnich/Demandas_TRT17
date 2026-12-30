@@ -104,6 +104,27 @@ let falhas=0; const ok=(c,m)=>{ if(!c) falhas++; console.log((c?'OK   ':'FALHA')
    await p5.evaluate(()=>{const e=document.getElementById('fim'); e.value='2027-01-31'; e.dispatchEvent(new Event('change',{bubbles:true}));}); await p5.waitForTimeout(500);
    const q2=await ler(); ok(q2.ult==='2027-01'&&!q2.a27&&Math.abs(q2.dif)<0.05&&!q2.cmp&&/ajuste a data/.test(await p5.textContent('#cobertura')),'desligamento informado em jan/2027: mês fica na RBC, sem acusar diferença, com aviso');
    ok(e5.length===0,'férias adiantadas sem erro de JavaScript '+e5.join(' | ')); await p5.close(); }
+ // ---- quintos antes de 1997 (dados sintéticos): CTC reconhece 1/5, a ficha paga só depois como exercício anterior; rescisão na folha seguinte
+ { const rows=[]; const lan=(ano,mes,cod,desc,v)=>rows.push({'Ano':ano,'Mês':mes,'Tipo':0,'Código Rubrica':cod,'Descrição Rubrica':desc,'Tipo Rubrica':'R','Sequencial Rubrica':0,'Valor Rubrica':v});
+   const B=[['1','VENCIMENTO',316.98],['2','DIFERENCA LEIS 8622/8627',91.48],['3','GRAT. EXTRAORDINARIA',694.38],['4','REPRESENTACAO DE GABINETE',281.45]];
+   for(let m=4;m<=9;m++) for(const [c,d,v] of B) lan(1995,m,c,d,v);
+   for(const [c,d,v] of B) lan(1995,11,c,d,Math.round(v/30*12*100)/100);   // desligamento em 12/10/1995, pago na folha de novembro
+   lan(1997,5,'5','DESP. EX. ANTERIOR DECIMOS',150);
+   const monta=(arq,rs)=>{ const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rs),'Ficha'); const fx=require('os').tmpdir()+'/'+arq; XLSX.writeFile(wb,fx); return fx; };
+   const roda=async fx=>{ const p=await ctx.newPage(); const er=[]; p.on('pageerror',e=>er.push(String(e)));
+     await p.goto('file://'+PAGINA); await p.waitForTimeout(500); await p.setInputFiles('#fileTudo',[fx]);
+     await p.waitForFunction(()=>/ignorado/.test(document.getElementById('tudoSt').textContent),null,{timeout:60000}); await p.waitForTimeout(500);
+     await p.evaluate(()=>{const S=window.__RBC_STATE; S.rel.PROGRESSAO=[{ini:'1995-04-01',fim:'',classe:'B',padrao:'II',origem:'relatorioOk',fonte:'CTC'}]; S.rel.VPNI=[{cod:'FC-03',tipo:'QUINTOS',natureza:'ADMINISTRATIVA',ini:'1995-08-01',fim:'',fonte:'CTC'}];
+       document.getElementById('cargo').value='ANALISTA JUDICIÁRIO'; document.getElementById('inicio').value='1995-04-01'; const e=document.getElementById('fim'); e.value='1995-10-12'; e.dispatchEvent(new Event('change',{bubbles:true}));}); await p.waitForTimeout(500);
+     const q=await p.evaluate(()=>{const S=window.__RBC_STATE; return {v:S.res.linhas.map(l=>l.comp.slice(5)+':'+(l.v.VPNI||0)).join(' '), fc:S.res.linhas[S.res.linhas.length-1].v.FC, ult:S.res.linhas[S.res.linhas.length-1].comp, txt:document.getElementById('cobertura').textContent};});
+     await p.close(); return Object.assign(q,{er}); };
+   const q=await roda(monta('ficha_quintos.xlsx',rows));
+   ok(q.v==='04:0 05:0 06:0 07:0 08:63.03 09:63.03 10:25.21','quintos de 1995 pela função paga na época, 1/5 de 315,17 ('+q.v+')');
+   ok(q.ult==='1995-10'&&Math.abs(q.fc-126.07)<0.03&&/entrou na RBC como out\/1995/.test(q.txt),'rescisão paga na folha seguinte entra no mês do desligamento ('+q.fc+')');
+   ok(/VPNI reconhecida na CTC/.test(q.txt)&&!/só com lançamento avulso/.test(q.txt),'aviso da VPNI da CTC, sem aviso de lançamento avulso posterior ao desligamento');
+   const z=await roda(monta('ficha_quintos2.xlsx',rows.filter(r=>r['Código Rubrica']!=='5')));
+   ok(!/:[1-9]/.test(z.v),'quintos da CTC sem pagamento posterior não entram na RBC ('+z.v+')');
+   ok(q.er.length+z.er.length===0,'quintos sem erro de JavaScript '+q.er.concat(z.er).join(' | ')); }
  // ---- relatórios de substituição (leiautes sintéticos): códigos variados, coluna de portaria antes das datas, dois arquivos somados
  { const RR=require(CALC+'/relatorios.js'); const pg=ls=>[{items:ls.flatMap((l,i)=>l.map(([str,x])=>({str,x,y:20+i*12,w:str.length*5})))}];
    const j=r=>r.map(x=>[x.cod,x.ini,x.fim].join(' ')).join('; ');

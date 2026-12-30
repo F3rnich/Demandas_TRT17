@@ -572,10 +572,22 @@ function separarForaBase(m){
   const f=i=>i.sit!=='sem ficha'&&(i.cat==='SUBST'||(i.cat==='FC'&&!opc));
   return Object.assign(m,{fora:m.itens.filter(f),itens:m.itens.filter(i=>!f(i))});
 }
+// Desligamento no meio do mês: os dias trabalhados podem vir na folha do mês seguinte (rescisão). Se o mês do desligamento não
+// tem vencimento e o do mês seguinte é o do mês anterior pelos dias de exercício (±1%), essa folha é a do mês do desligamento
+function recsCalc(){
+  S.rescisao=''; const fim=$('fim').value; if(!fim||fim===ultimoDia(fim.slice(0,7))) return S.recs;
+  const k=fim.slice(0,7), dep=RBC.addM(k,1), ant=RBC.addM(k,-1);
+  const vb=c=>S.recs.reduce((a,r)=>a+(r.comp===c&&r.folha!=='G'&&!r.seq&&(S.cats[r.cod+'|'+r.desc]||RBC.classify(r.cod,r.desc))==='VB'?r.v:0),0);
+  if(S.recs.some(r=>r.comp===k)) return S.recs;
+  const a=vb(ant), d=vb(dep), dias=+fim.slice(8), dv=RBC.divisor(k);
+  if(!(a>0&&d>0)||Math.abs(d-a*dias/dv)>a*0.01) return S.recs;
+  S.rescisao=dep; const [ano,mes]=k.split('-').map(Number);
+  return S.recs.map(r=>r.comp===dep?Object.assign({},r,{comp:k,ano,mes}):r);
+}
 function calc(){ ajustarCargo();
   { const m=mesesAvulsos(); S.avulsos=m.avulsos; S.fimAuto=m.avulsos.length?m.ult:''; }
   S.iniAuto=''; let ini=iniEf(); const fim=fimEf();
-  S.res=null;
+  S.res=null; const recs=recsCalc();
   S.tetoAuto=RBC.detectarTeto(S.recs, ini);
   if(S.ctc&&S.ctc.teto==='sim') S.tetoAuto={desde:(S.ctc.inicio||ini||'').slice(0,7), motivo:'CTC: contribuição limitada ao teto do RGPS'};
   else if(S.ctc&&S.ctc.teto==='migrou'&&S.ctc.tetoDesde) S.tetoAuto={desde:S.ctc.tetoDesde.slice(0,7), motivo:'CTC: migração para a previdência complementar'};
@@ -584,9 +596,9 @@ function calc(){ ajustarCargo();
   // sem ficha, mas com progressão (CTC ou relatório): a RBC sai inteira da tabela (meses marcados "sem ficha")
   if((S.recs.length || S.rel.PROGRESSAO.length) && ini && fim && ini<=fim){
     try{ S.gaeAuto=''; const rg=regrasCalc(); if($('cargo').value==='MAGISTRADO'||S.recs.some(r=>r.fonte==='relSGRH')) rg.gnFicha=true;   // relatório do SGRH traz a linha do 13º
-      S.res = RBC.calcular(S.recs,{inicio:ini, fim, lacunas:lacunasEf(), cats:S.cats, refs:S.refs, tabela:TABELA, regras:rg, manual:S.manual, ignorarAloc:ignMap()});
-      if(S.recs.length){ const di=deduzirIngresso(); S.iniInfo=di; if(di){ S.iniAuto=di.data; ini=di.data; S.res = RBC.calcular(S.recs,{inicio:ini, fim, lacunas:lacunasEf(), cats:S.cats, refs:S.refs, tabela:TABELA, regras:rg, manual:S.manual, ignorarAloc:ignMap()}); } }
-      if(S.recs.length){ const g=gaeIncidenciaFicha(); if(g){ S.gaeAuto=g; rg.gaeDesde=g; S.res = RBC.calcular(S.recs,{inicio:ini, fim, lacunas:lacunasEf(), cats:S.cats, refs:S.refs, tabela:TABELA, regras:rg, manual:S.manual, ignorarAloc:ignMap()}); } } }
+      S.res = RBC.calcular(recs,{inicio:ini, fim, lacunas:lacunasEf(), cats:S.cats, refs:S.refs, tabela:TABELA, regras:rg, manual:S.manual, ignorarAloc:ignMap()});
+      if(S.recs.length){ const di=deduzirIngresso(); S.iniInfo=di; if(di){ S.iniAuto=di.data; ini=di.data; S.res = RBC.calcular(recs,{inicio:ini, fim, lacunas:lacunasEf(), cats:S.cats, refs:S.refs, tabela:TABELA, regras:rg, manual:S.manual, ignorarAloc:ignMap()}); } }
+      if(S.recs.length){ const g=gaeIncidenciaFicha(); if(g){ S.gaeAuto=g; rg.gaeDesde=g; S.res = RBC.calcular(recs,{inicio:ini, fim, lacunas:lacunasEf(), cats:S.cats, refs:S.refs, tabela:TABELA, regras:rg, manual:S.manual, ignorarAloc:ignMap()}); } } }
     catch(e){ console.error(e); S.res=null; }
   }
   // desligamento informado que alcança mês só com lançamento avulso: o mês fica na RBC pela tabela, mas não há folha a conferir
@@ -641,6 +653,7 @@ function limitarRetroativos(){
     l.pssCalc=RBC.pssDevida(l.total,l.comp,getRegras().teto); l.dif=RBC.r2(l.pssFicha-l.pssCalc);
   }
 }
+function vpniPagaDepois(k){ return S.recs.some(r=>r.comp>k&&r.v>0&&/(EX(ERC[IÍ]CIOS?)?\.?\s*ANT|D\.?E\.?A\b)/i.test(r.desc||'')&&/D[EÉ]CIMOS|QUINTOS|VPNI/i.test(r.desc||'')); }
 function aplicarTabelaAntiga(){
   const ate=getRegras().tabelaAte; if(!ate||!S.esp||!S.res) return;
   for(const l of S.res.linhas){
@@ -667,6 +680,8 @@ function aplicarTabelaAntiga(){
     const set=(cats)=>{ for(const c of cats){ if(e.inc[c]!=null) v[c]=e.inc[c]; else delete v[c]; } };
     // (VPNI e função pela tabela só com relatório do RH: as tabelas lidas da CTC servem à conferência, não substituem a ficha)
     if(rg.vpniTabela!==false && S.rel.VPNI.some(r=>r.fonte!=='CTC') && !(l.comp>='1999-12'&&l.comp<='2005-12') && (e.v.VPNI||e.v.VPNI_JUD)){ set(['VPNI','VPNI_JUD']); aj.push('VPNI pela tabela'); }
+    // quintos/décimos reconhecidos na CTC, não pagos no mês e pagos depois como exercício anterior: devidos no mês de origem
+    else if(rg.vpniTabela!==false && l.comp<'1997-01' && e.vpniFuncao && e.inc.VPNI>0 && !l.v.VPNI && !l.v.VPNI_JUD && vpniPagaDepois(l.comp)){ v.VPNI=e.inc.VPNI; aj.push(`VPNI da CTC (${e.vpniFuncao.fr} da função paga na época), paga depois como exercício anterior`); }
     if(rg.fcTabela!==false && l.comp<=rg.fcAte && (e.v.FC!=null||e.v.SUBST!=null) && [...S.rel.FUNCOES,...S.rel.SUBSTITUICOES].some(r=>r.fonte!=='CTC')){ set(['FC','SUBST','REDUTOR']); aj.push('função e redutor pela tabela'); }
     // mês em que começa a opção pela FC integral (vencimento pago em parte; no mês seguinte, sem vencimento): também pela tabela
     const prox=S.res.linhas.find(x=>x.comp===RBC.addM(l.comp,1)), iniOpcao=prox&&prox.fonte&&!(prox.bruto&&prox.bruto.VB>0)&&l.bruto&&l.bruto.VB>0&&e.inc.VB>l.bruto.VB+0.01&&l.comp!==(fimEf()||'').slice(0,7);
@@ -1002,13 +1017,15 @@ function renderCobertura(){
   const el=$('cobertura'); if(!S.res){ el.innerHTML=S.recs.length?'<div class="aviso att"><span class="ic">!</span><div>Confira as datas de ingresso e desligamento na etapa 1.</div></div>':''; return; }
   const ls=S.res.linhas, ehBorda=l=>l===ls[0]||l===ls[ls.length-1];
   const avIni=S.iniInfo&&!$('inicio').value?`<div class="aviso att"><span class="ic">!</span><div>Ingresso deduzido da ficha: <b>${brData(S.iniInfo.data)}</b> (vencimento de ${mesTxt(S.iniInfo.comp)} pago por ${S.iniInfo.dias}/${S.iniInfo.dv} do mês seguinte). Confira com o processo e, se for outro, informe na etapa 1.</div></div>`:'';
-  const av=S.avulsos||[], avDentro=av.filter(k=>k<=ls[ls.length-1].comp), avFim=av.length?`<div class="aviso ${avDentro.length?'att':'info'}"><span class="ic">${avDentro.length?'!':'i'}</span><div>A ficha traz ${faixas(av)} só com lançamento avulso (ex.: férias pagas adiantadas), sem vencimento nem contribuição. ${avDentro.length?`O desligamento informado (${brData(fimEf())}) inclui ${faixas(avDentro)} na RBC pela tabela: se a folha desse mês ainda não foi paga, ajuste a data na etapa 1.`:`A RBC vai até ${mesTxt(ls[ls.length-1].comp)}, a última folha com remuneração. Se houve desligamento depois disso, informe a data na etapa 1.`}</div></div>`:'';
+  const av=S.avulsos||[], avDentro=av.filter(k=>k<=ls[ls.length-1].comp), avFim=av.length&&(avDentro.length||!$('fim').value)?`<div class="aviso ${avDentro.length?'att':'info'}"><span class="ic">${avDentro.length?'!':'i'}</span><div>A ficha traz ${faixas(av)} só com lançamento avulso (ex.: férias pagas adiantadas), sem vencimento nem contribuição. ${avDentro.length?`O desligamento informado (${brData(fimEf())}) inclui ${faixas(avDentro)} na RBC pela tabela: se a folha desse mês ainda não foi paga, ajuste a data na etapa 1.`:`A RBC vai até ${mesTxt(ls[ls.length-1].comp)}, a última folha com remuneração. Se houve desligamento depois disso, informe a data na etapa 1.`}</div></div>`:'';
   // mês de ingresso/desligamento sem ficha, mas com valor ligado a ele (atrasado da folha seguinte), não é falta de ficha
   const sem=ls.filter(l=>!l.fonte&&!l.daTabela&&!(ehBorda(l)&&Math.abs(l.total)>0.005)).map(l=>l.comp);
   const tab=ls.filter(l=>!l.fonte&&l.daTabela&&!l.borda).map(l=>l.comp), borda=ls.filter(l=>!l.fonte&&(l.borda||(ehBorda(l)&&!l.daTabela&&Math.abs(l.total)>0.005)));
   const semBorda=sem.filter(k=>ehBorda(ls.find(l=>l.comp===k))), semMeio=sem.filter(k=>!semBorda.includes(k));
   if(!S.recs.length){ el.innerHTML=`<div class="aviso info"><span class="ic">i</span><div>Sem ficha financeira: toda a RBC, de ${mesTxt(ls[0].comp)} a ${mesTxt(ls[ls.length-1].comp)}, sai da tabela de remuneração, pela classe e padrão da etapa 1, com pro rata pelos dias de exercício no ${ls.length>1?'primeiro e no último mês':'mês'}. Função e substituição só entram com opção pela contribuição: lance em "Ajustes da RBC" se for o caso.</div></div>`; return; }
-  el.innerHTML = avIni + avFim + (borda.length?`<div class="aviso info"><span class="ic">i</span><div>${borda.map(l=>`${mesTxt(l.comp)} (${l===ls[0]?'mês de ingresso':'mês de desligamento'}) não tem ficha própria: ${l.borda?'a RBC usa a tabela pelos dias de exercício':'o valor veio como atrasado na folha seguinte'}.`).join(' ')} Confira o detalhe do mês no mapa mês a mês.</div></div>`:'') + (semBorda.length?`<div class="aviso info"><span class="ic">i</span><div>${semBorda.map(mesTxt).join(' e ')} (início ou fim do período) não tem ficha própria. O proporcional costuma vir na folha seguinte; com a progressão informada na etapa 1, a RBC usa a tabela pelos dias de exercício.</div></div>`:'') + (tab.length?`<div class="aviso info"><span class="ic">i</span><div>Sem ficha em <b>${faixas(tab)}</b>: a RBC desses meses sai da tabela de remuneração (classe e padrão da etapa 1). Função e substituição sem tabela precisam ser lançadas em "Ajustes da RBC" (lançar outro valor).</div></div>`:'') + (semMeio.length
+  const avResc=S.rescisao?`<div class="aviso info"><span class="ic">i</span><div>A folha de ${mesTxt(S.rescisao)} traz os dias trabalhados até o desligamento (${brData(fimEf())}): entrou na RBC como ${mesTxt(fimEf().slice(0,7))}.</div></div>`:'';
+  const mV=ls.filter(l=>(l.ajustes||[]).some(t=>/^VPNI da CTC/.test(t))).map(l=>l.comp), avVpni=mV.length?`<div class="aviso att"><span class="ic">!</span><div>VPNI reconhecida na CTC e não paga em ${faixas(mV)}, mas paga depois como exercício anterior: entrou na RBC desses meses como ${esc(S.espBy[mV[0]].vpniFuncao.fr)} da função paga na época. Não há tabela de quintos antes de 1997; confira o valor.</div></div>`:'';
+  el.innerHTML = avIni + avFim + avResc + avVpni + (borda.length?`<div class="aviso info"><span class="ic">i</span><div>${borda.map(l=>`${mesTxt(l.comp)} (${l===ls[0]?'mês de ingresso':'mês de desligamento'}) não tem ficha própria: ${l.borda?'a RBC usa a tabela pelos dias de exercício':'o valor veio como atrasado na folha seguinte'}.`).join(' ')} Confira o detalhe do mês no mapa mês a mês.</div></div>`:'') + (semBorda.length?`<div class="aviso info"><span class="ic">i</span><div>${semBorda.map(mesTxt).join(' e ')} (início ou fim do período) não tem ficha própria. O proporcional costuma vir na folha seguinte; com a progressão informada na etapa 1, a RBC usa a tabela pelos dias de exercício.</div></div>`:'') + (tab.length?`<div class="aviso info"><span class="ic">i</span><div>Sem ficha em <b>${faixas(tab)}</b>: a RBC desses meses sai da tabela de remuneração (classe e padrão da etapa 1). Função e substituição sem tabela precisam ser lançadas em "Ajustes da RBC" (lançar outro valor).</div></div>`:'') + (semMeio.length
     ? `<div class="aviso att"><span class="ic">!</span><div>Falta a ficha de ${semMeio.length} mês(es): <b>${faixas(semMeio)}</b>. Esses meses sairão zerados na RBC. Envie a ficha que cobre esse intervalo.</div></div>`
     : (tab.length||borda.length||semBorda.length)?'':`<div class="aviso ok"><span class="ic">✓</span><div>A ficha cobre todo o período, de ${mesTxt(S.res.meses[0])} a ${mesTxt(S.res.meses[S.res.meses.length-1])}.</div></div>`);
 }
