@@ -564,6 +564,14 @@ async function lerArquivos(list){
 
 // ------------------------------------------------------------ cálculo
 function ignMap(){ const o={}; for(const k in S.ignorar) o[k]=true; return o; }
+// Função e substituição só integram a base do PSS até fcAte (nov/1998, anotação 1 da DIPROF). Depois disso, pago ≠ esperado nelas
+// não é diferença da RBC: vai para "fora" (só informação). Com opção pela contribuição (FC_PREV), a função continua na base.
+function separarForaBase(m){
+  const ate=S.res.regras.fcAte; if(m.comp<=ate) return Object.assign(m,{fora:[]});
+  const l=S.res.linhas.find(x=>x.comp===m.comp), opc=!!(l&&l.bruto&&Math.abs(l.bruto.FC_PREV||0)>0.005);
+  const f=i=>i.sit!=='sem ficha'&&(i.cat==='SUBST'||(i.cat==='FC'&&!opc));
+  return Object.assign(m,{fora:m.itens.filter(f),itens:m.itens.filter(i=>!f(i))});
+}
 function calc(){ ajustarCargo();
   { const m=mesesAvulsos(); S.avulsos=m.avulsos; S.fimAuto=m.avulsos.length?m.ult:''; }
   S.iniAuto=''; let ini=iniEf(); const fim=fimEf();
@@ -588,7 +596,7 @@ function calc(){ ajustarCargo();
   const d=dadosServidor();
   if(d){ try{ S.esp=E.calcularEsperada(BASE,d,Object.assign(regrasCalc(),{aqTreinAnos:S.res?S.res.aqTreinAnos:{},
     // ficha com competência própria (Big Grid: "Ano/Mês" × "Ano/Mês Folha"): a substituição já está no mês do exercício
-    substMesSeguinte:!S.recs.some(r=>/SUBSTITU/i.test(r.desc||'')&&r.pago&&r.pago!==r.comp)})); for(const l of S.esp.linhas) S.espBy[l.comp]=l; if(S.res&&S.recs.length) S.cmp=E.comparar(S.esp,S.res).filter(m=>!S.avulsos.includes(m.comp)); /* sem ficha não há pago para comparar */ }catch(e){ console.error(e); S.esp=null; } }
+    substMesSeguinte:!S.recs.some(r=>/SUBSTITU/i.test(r.desc||'')&&r.pago&&r.pago!==r.comp)})); for(const l of S.esp.linhas) S.espBy[l.comp]=l; if(S.res&&S.recs.length) S.cmp=E.comparar(S.esp,S.res).filter(m=>!S.avulsos.includes(m.comp)).map(separarForaBase); /* sem ficha não há pago para comparar */ }catch(e){ console.error(e); S.esp=null; } }
   limitarRetroativos();
   aplicarTabelaAntiga();
   aplicarSemFicha();
@@ -1157,6 +1165,8 @@ function renderComparacao(C){
   if(!S.esp){ el.innerHTML=`<div class="bloco"><h3>Remuneração esperada × paga</h3><div class="aviso info" style="margin:0"><span class="ic">i</span><div>Para comparar o que foi pago com o que era devido, informe o cargo e a progressão na etapa 1. <button class="btn link" id="irE1">Ir para a etapa 1</button></div></div></div>`; $('irE1').onclick=()=>irPara(1); return; }
   const cmp=S.cmp||[]; const gr={};
   for(const m of cmp) for(const i of m.itens){ if(i.sit==='sem ficha') continue; const k=i.cat+'|'+i.sit; const g=gr[k]||(gr[k]={cat:i.cat,sit:i.sit,meses:[],soma:0}); g.meses.push(m.comp); g.soma+=i.dif; }
+  const fo={}; for(const m of cmp) for(const i of m.fora||[]){ const g=fo[i.cat]||(fo[i.cat]={cat:i.cat,meses:[],soma:0}); g.meses.push(m.comp); g.soma+=i.dif; }
+  const foraTxt=Object.values(fo).map(g=>`${esc(nome(g.cat).toLowerCase())}: ${faixas(g.meses)} (pago − esperado ${rs(RBC.r2(g.soma))})`).join('; ');
   const lista=Object.values(gr).sort((a,b)=>b.meses.length-a.meses.length);
   const comFicha=cmp.filter(m=>m.itens.every(i=>i.sit!=='sem ficha'));
   const iguais=comFicha.filter(m=>!m.itens.length).length;
@@ -1165,6 +1175,7 @@ function renderComparacao(C){
     <p class="muted small" style="margin:0 0 12px">A esperada vem dos relatórios do RH e das tabelas de remuneração; a paga, da ficha (antes das regras de incidência). A RBC usa os valores pagos; as diferenças abaixo mostram onde conferir: erro de pagamento, relatório incompleto ou parcela fora da base.</p>
     <div class="numeros"><div><span>Meses comparados</span><b>${comFicha.length}</b></div><div><span>Pagos como esperado</span><b style="color:var(--ok)">${iguais}</b></div><div><span>Com diferença</span><b style="color:${comFicha.length-iguais?'var(--att)':'var(--ok)'}">${comFicha.length-iguais}</b></div></div>
     ${lista.length?`<div class="tw"><table><thead><tr><th class="l">Parcela</th><th class="l">O que aconteceu</th><th class="l">Períodos</th><th>Meses</th><th>Pago − esperado</th></tr></thead><tbody>${lista.map(g=>`<tr class="clic" data-mes="${g.meses[0]}" tabindex="0"><td class="l">${esc(GRUPO_NOME[g.cat]||nome(g.cat))}</td><td class="l"><span class="sit ${SIT_CMP[g.sit][0]}">${SIT_CMP[g.sit][1]}</span></td><td class="l wrap">${faixas(g.meses)}</td><td>${g.meses.length}</td><td>${f2(RBC.r2(g.soma))}</td></tr>`).join('')}</tbody></table></div><p class="muted small" style="margin:8px 0 0">Clique em uma linha para ver o primeiro mês no detalhe abaixo.</p>`:'<div class="aviso ok"><span class="ic">✓</span><div>Todos os meses foram pagos como esperado.</div></div>'}
+    ${foraTxt?`<div class="aviso info"><span class="ic">i</span><div>Fora da base do PSS, não conta como diferença: ${foraTxt}. Função e substituição só integram a RBC até ${mesTxt(S.res.regras.fcAte)}, salvo opção do servidor pela contribuição.</div></div>`:''}
     ${av.length?`<div class="aviso att"><span class="ic">!</span><div>Avisos da remuneração esperada: ${av.map(a=>esc(a.texto)+' ('+faixas(a.meses)+')').join('; ')}.</div></div>`:''}
   </div>`;
   el.querySelectorAll('tr[data-mes]').forEach(tr=>{ const go=()=>{ S.sel=tr.dataset.mes; renderConferencia(C); $('detalhe').scrollIntoView({block:'start'}); }; tr.onclick=go; tr.onkeydown=e=>{ if(e.key==='Enter') go(); }; });
@@ -1326,7 +1337,7 @@ function renderDetalhe(C){
   const s=C.sit[l.comp], e=S.espBy[l.comp];
   const cats=[...new Set([...Object.keys(e?e.v:{}),...Object.keys(l.bruto||{}),...Object.keys(l.v)])].filter(c=>(e&&Math.abs(e.v[c]||0)>=0.005)||Math.abs((l.bruto||{})[c]||0)>=0.005||Math.abs(l.v[c]||0)>=0.005);
   const ordem=RBC.REMUN.concat(['VPNI_JUD_SEM_PSS']); cats.sort((a,b)=>(ordem.indexOf(a)+1||99)-(ordem.indexOf(b)+1||99));
-  const linhas=cats.map(c=>{ const ve=e?(e.v[c]||0):null, vp=(l.bruto||{})[c]||0, dif=e&&Math.abs(vp-ve)>0.05; return `<tr${dif?' class="dif"':''}><td class="l">${esc(nome(c))}</td>${e?`<td>${f2(ve||null)}</td>`:''}<td>${f2(vp||null)}</td><td>${f2(l.v[c]||null)}</td></tr>`; }).join('');
+  const linhas=cats.map(c=>{ const ve=e?(e.v[c]||0):null, vp=(l.bruto||{})[c]||0, dif=e&&Math.abs(vp-ve)>0.05&&!((S.cmp||[]).find(m=>m.comp===l.comp)||{fora:[]}).fora.some(i=>i.cat===c); return `<tr${dif?' class="dif"':''}><td class="l">${esc(nome(c))}</td>${e?`<td>${f2(ve||null)}</td>`:''}<td>${f2(vp||null)}</td><td>${f2(l.v[c]||null)}</td></tr>`; }).join('');
   const ajTxt=l.ajustes?`<div class="aviso info"><span class="ic">i</span><div>Pela tabela neste mês: ${esc(l.ajustes.join('; '))}. A coluna "Pago" mostra a ficha.</div></div>`:'';
   const tabTxt=l.daTabela?`<div class="aviso info"><span class="ic">i</span><div>Competência anterior a 07/1994: a RBC usa a tabela de remuneração (coluna "Esperado"); a ficha fica só como conferência.</div></div>`:'';
   const parc=l.parcialInferido&&l.parcialInferido.length?`<div class="aviso info"><span class="ic">i</span><div>Data a confirmar: ${l.parcialInferido.map(p=>esc(nome(p.cat))+(p.diaInicio?' a partir do dia '+p.diaInicio:'')).join('; ')}.</div></div>`:'';
@@ -1465,6 +1476,7 @@ $('x_rbc').onclick=async()=>{
       const wx=wb.addWorksheet('Esperada x paga',{views:[{state:'frozen',ySplit:1}]});
       wx.columns=[{header:'Competência',width:12},{header:'Parcela',width:30},{header:'Situação',width:30},{header:'Esperado',width:13},{header:'Pago (ficha)',width:13},{header:'Pago − esperado',width:15}];
       for(const m of (S.cmp||[])) for(const i of m.itens) wx.addRow([m.comp,GRUPO_NOME[i.cat]||nome(i.cat),(SIT_CMP[i.sit]||[,i.sit])[1],i.esperado,i.recebido,i.dif]);
+      for(const m of (S.cmp||[])) for(const i of m.fora||[]) wx.addRow([m.comp,GRUPO_NOME[i.cat]||nome(i.cat),'Fora da base do PSS (não conta)',i.esperado,i.recebido,i.dif]);
       wx.getRow(1).font={bold:true}; [4,5,6].forEach(c=>wx.getColumn(c).numFmt='#,##0.00');
       wx.autoFilter={from:'A1',to:'F1'};
     }

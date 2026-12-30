@@ -59,7 +59,7 @@ Cada linha do mapa é um ano e cada quadrado, um mês, com a RBC do mês em reai
 |---|---|---|
 | **RBC anterior** (abre por padrão quando há anterior) | A RBC nova bate com a certificada? | Verde = igual; tracejado = diferente, com causa provável identificada; laranja = diferente sem causa; cinza = mês fora da anterior |
 | **Contribuição** | A contribuição descontada bate com a calculada sobre a RBC? A conferência vale para o ano, porque atrasados são descontados no mês em que são pagos | Verde = ano confere; laranja = ano com diferença; cinza = não verificado ou sem ficha |
-| **Pago × esperado** | O que a ficha pagou é o que a CTC e as tabelas mandavam? | Verde = igual; laranja = parcela diferente do esperado |
+| **Pago × esperado** | O que a ficha pagou é o que a CTC e as tabelas mandavam? | Verde = igual; laranja = parcela diferente do esperado. Função e substituição depois de nov/1998 não contam, porque estão fora da base do PSS |
 
 - **Triângulo azul no canto** = mês que a calculadora ajustou (atrasado distribuído, valor pela tabela, mês sem ficha, início ou fim de período). Não é erro; é onde vale olhar primeiro.
 - **Passe o mouse** num mês para ver RBC, esperada, RBC anterior e diferença com a provável causa, contribuição descontada × calculada e os ajustes. **Clique** para abrir a composição completa.

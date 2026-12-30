@@ -87,7 +87,7 @@ let falhas=0; const ok=(c,m)=>{ if(!c) falhas++; console.log((c?'OK   ':'FALHA')
  { const pss=x=>require(CALC+'/rbc_core.js').pssDevida(x,'2026-10',false), VB=6884.20, GAJ=9637.88;
    const rows=[]; const lan=(ano,mes,cod,desc,nat,v)=>rows.push({'Ano':ano,'Mês':mes,'Tipo':0,'Código Rubrica':cod,'Descrição Rubrica':desc,'Tipo Rubrica':nat,'Sequencial Rubrica':0,'Valor Rubrica':v});
    for(let m=8;m<=12;m++){ lan(2026,m,'1','VENCIMENTO LEI 11416/06','R',VB); lan(2026,m,'2','GRAT.ATIV.JUDIC. LEI 11416/06','R',GAJ); lan(2026,m,'5','PREVIDENCIA SOCIAL','D',pss(VB+GAJ)); }
-   lan(2027,1,'9','ADICIONAL DE FERIAS 1/3','R',5507.36);
+   lan(2026,10,'8','SUBSTITUICAO DE FUNCAO','R',1500); lan(2027,1,'9','ADICIONAL DE FERIAS 1/3','R',5507.36);
    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Ficha'); const fx=require('os').tmpdir()+'/ficha_ferias.xlsx'; XLSX.writeFile(wb,fx);
    const p5=await ctx.newPage(); const e5=[]; p5.on('pageerror',e=>e5.push(String(e)));
    await p5.goto('file://'+PAGINA); await p5.waitForTimeout(500); await p5.setInputFiles('#fileTudo',[fx]);
@@ -97,6 +97,10 @@ let falhas=0; const ok=(c,m)=>{ if(!c) falhas++; console.log((c?'OK   ':'FALHA')
    ok(q.ult==='2026-12'&&q.gn==='2026','férias adiantadas: RBC termina em dez/2026, sem 13º de 2027 ('+q.ult+'; '+q.gn+')');
    ok(Math.abs(q.dif)<0.05&&!q.cmp,'férias adiantadas: sem diferença de contribuição nem de remuneração ('+q.dif+'; '+q.cmp+')');
    ok(/última folha/.test(q.aviso),'férias adiantadas: aviso na conferência');
+   const sb=await p5.evaluate(()=>{const S=window.__RBC_STATE, m=S.cmp.find(x=>x.comp==='2026-10'), l=S.res.linhas.find(x=>x.comp==='2026-10'); return {fora:m.fora.map(i=>i.cat+i.dif).join(), rbc:l.total, pago:l.bruto.SUBST, txt:/Fora da base do PSS, não conta como diferença/.test(document.body.textContent)};});
+   ok(sb.fora==='SUBST1500'&&sb.pago===1500&&Math.abs(sb.rbc-VB-GAJ)<0.02&&sb.txt,'substituição depois de nov/1998: fora da RBC e não conta como diferença ('+JSON.stringify(sb)+')');
+   { const RB=require(CALC+'/rbc_core.js'); const rs=[]; for(const [a,m] of [[1998,10],[1998,11],[1998,12],[1999,1]]) for(const [c,d,v] of [['1','VENCIMENTO',500],['8','SUBSTITUICAO DE FUNCAO',100]]) rs.push({ano:a,mes:m,comp:a+'-'+String(m).padStart(2,'0'),fonte:'planilha',folha:'N',tipoFolha:0,cod:c,desc:d,seq:0,v});
+     const t=RB.calcular(rs,{inicio:'1998-10-01',fim:'1999-01-31',regras:{ajuste1198Ate:''}}).linhas.map(l=>l.total).join(); ok(t==='600,600,500,500','substituição na base até nov/1998, fora desde dez/1998 ('+t+')'); }
    await p5.evaluate(()=>{const e=document.getElementById('fim'); e.value='2027-01-31'; e.dispatchEvent(new Event('change',{bubbles:true}));}); await p5.waitForTimeout(500);
    const q2=await ler(); ok(q2.ult==='2027-01'&&!q2.a27&&Math.abs(q2.dif)<0.05&&!q2.cmp&&/ajuste a data/.test(await p5.textContent('#cobertura')),'desligamento informado em jan/2027: mês fica na RBC, sem acusar diferença, com aviso');
    ok(e5.length===0,'férias adiantadas sem erro de JavaScript '+e5.join(' | ')); await p5.close(); }
