@@ -36,6 +36,12 @@
       const h = vig(ix.serv.get(c + '|' + cl + '|' + p), d);
       if (h.length) { const o = {}; for (const x of h) o[x.rub] = x; return o; }
     }
+    // padrão numerado da Lei 9.421/96 (1 a 35): cada número pertence a uma só classe. CTC com a classe trocada (ex.: "B 31",
+    // que é da classe C) vale pelo número
+    if (/^(1[1-9]|2\d|3[0-5])$/.test(p) && d >= '1997-01-01' && d <= '2002-05-31') for (const c of cands) for (const o of ['A', 'B', 'C']) {
+      if (o === cl) continue; const h = vig(ix.serv.get(c + '|' + o + '|' + p), d);
+      if (h.length) { const r = {}; for (const x of h) r[x.rub] = x; return r; }
+    }
     return null;
   }
 
@@ -70,7 +76,7 @@
     const lac = dados.lacunas || [], naLac = dt => lac.some(x => dt >= x.ini && dt <= x.fim);
     for (let k = ini; k <= fim; k = RBC.addM(k, 1)) {
       if (lac.some(x => x.ini <= k + '-01' && x.fim >= k + '-' + String(diasMes(k)).padStart(2, '0'))) continue;   // mês inteiro sem contribuição
-      const w = pesos(k, regras.divisorDiasDesde, regras.divisor30Desde), n = diasMes(k);
+      const w = pesos(k, regras.tabelaDias === false ? regras.divisorDiasDesde : (regras.divisor30Desde || '1994-07'), regras.divisor30Desde), n = diasMes(k);
       const v = {}, info = { aq: [], ref: new Set(), refc: new Set(), funcao: new Set(), subst: new Set(), vpni: new Set(), ats: null };
       // dia: valores do último dia do mês com peso 1 (situação em 31/12 = base do 13º quando há mudança no mês)
       let dia = null, wdia = 1, ultDia = null;
@@ -248,7 +254,7 @@
   // Mês de mudança de nível: pro rata, com o dia de início deduzido do valor pago.
   function aqDaFicha(ix, fic, regras) {
     const out = {}; if (!fic) return out;
-    const meses = Object.keys(fic).sort();
+    const meses = Object.keys(fic).sort().filter(k => k >= '2006-06');   // o AQ nasceu com a Lei 11.416/2006: antes disso não há percentual na tabela
     for (const cat of ['AQ', 'AQ_TREIN']) {
       const info = {};
       for (const k of meses) {
@@ -260,6 +266,7 @@
           const pcs = cat === 'AQ_TREIN' ? [1, 2, 3].map(n => [n * (par(ix, 'AQ_PCT_TREINAMENTO_POR_120H', d) || 0.01), n + '% (treinamento)'])
             : [['AQ_PCT_ESPECIALIZACAO', 'especialização'], ['AQ_PCT_MESTRADO', 'mestrado'], ['AQ_PCT_DOUTORADO', 'doutorado'], ['AQ_PCT_GRADUACAO_TECNICO', 'graduação']].map(([nm, t]) => { const x = par(ix, nm, d); return x ? [x, t + ' ' + (x * 100).toLocaleString('pt-BR') + '%'] : null; }).filter(Boolean);
           cands = pcs.map(([x, t]) => ({ x, t, val: vb => vb * x }));
+          if (!cands.length) continue;
           info[k] = { x: pago / f.VB, cands, tol: 0.0012 };
         } else {
           const lst = cat === 'AQ_TREIN' ? [1, 2, 3, 4, 5].map(n => [['AQ_CAPACITACAO_POR_120H', n]])

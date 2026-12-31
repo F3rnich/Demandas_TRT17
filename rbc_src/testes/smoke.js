@@ -119,12 +119,28 @@ let falhas=0; const ok=(c,m)=>{ if(!c) falhas++; console.log((c?'OK   ':'FALHA')
      const q=await p.evaluate(()=>{const S=window.__RBC_STATE; return {v:S.res.linhas.map(l=>l.comp.slice(5)+':'+(l.v.VPNI||0)).join(' '), fc:S.res.linhas[S.res.linhas.length-1].v.FC, ult:S.res.linhas[S.res.linhas.length-1].comp, txt:document.getElementById('cobertura').textContent};});
      await p.close(); return Object.assign(q,{er}); };
    const q=await roda(monta('ficha_quintos.xlsx',rows));
-   ok(q.v==='04:0 05:0 06:0 07:0 08:63.03 09:63.03 10:25.21','quintos de 1995 pela função paga na época, 1/5 de 315,17 ('+q.v+')');
+   ok(q.v==='04:0 05:0 06:0 07:0 08:63.03 09:63.03 10:24.4','quintos de 1995 pela função paga na época, 1/5 de 315,17 ('+q.v+')');
    ok(q.ult==='1995-10'&&Math.abs(q.fc-126.07)<0.03&&/entrou na RBC como out\/1995/.test(q.txt),'rescisão paga na folha seguinte entra no mês do desligamento ('+q.fc+')');
    ok(/VPNI reconhecida na CTC/.test(q.txt)&&!/só com lançamento avulso/.test(q.txt),'aviso da VPNI da CTC, sem aviso de lançamento avulso posterior ao desligamento');
    const z=await roda(monta('ficha_quintos2.xlsx',rows.filter(r=>r['Código Rubrica']!=='5')));
    ok(!/:[1-9]/.test(z.v),'quintos da CTC sem pagamento posterior não entram na RBC ('+z.v+')');
    ok(q.er.length+z.er.length===0,'quintos sem erro de JavaScript '+q.er.concat(z.er).join(' | ')); }
+ // ---- AQ com atrasado no mesmo lançamento e padrão da CTC diferente do pago (dados sintéticos, valores de tabela)
+ { const roda=async (arq,lancs,rel,ini,fim)=>{ const rows=lancs.map(([ano,mes,cod,desc,v,seq])=>({'Ano':ano,'Mês':mes,'Tipo':0,'Código Rubrica':cod,'Descrição Rubrica':desc,'Tipo Rubrica':'R','Sequencial Rubrica':seq||0,'Valor Rubrica':v}));
+     const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Ficha'); const fx=require('os').tmpdir()+'/'+arq; XLSX.writeFile(wb,fx);
+     const p=await ctx.newPage(); const er=[]; p.on('pageerror',e=>er.push(String(e))); p.on('console',m=>{ if(m.type()==='error'&&/TypeError/.test(m.text())) er.push(m.text()); });
+     await p.goto('file://'+PAGINA); await p.waitForTimeout(500); await p.setInputFiles('#fileTudo',[fx]);
+     await p.waitForFunction(()=>/ignorado/.test(document.getElementById('tudoSt').textContent),null,{timeout:60000}); await p.waitForTimeout(500);
+     await p.evaluate(([rel,ini,fim])=>{const S=window.__RBC_STATE; Object.assign(S.rel,rel); document.getElementById('cargo').value='ANALISTA JUDICIÁRIO'; document.getElementById('inicio').value=ini; const e=document.getElementById('fim'); e.value=fim; e.dispatchEvent(new Event('change',{bubbles:true}));},[rel,ini,fim]); await p.waitForTimeout(500);
+     const q=await p.evaluate(()=>{const S=window.__RBC_STATE; return {l:S.res.linhas.map(l=>Object.assign({k:l.comp.slice(5),aj:(l.ajustes||[]).join(),esp:!!S.espBy[l.comp]},l.v)), or:S.rel.PROGRESSAO.map(r=>r.origem+(r.refFicha?' '+r.refFicha:'')).join()};}); await p.close(); return Object.assign(q,{er}); };
+   const A=[]; for(let m=1;m<=6;m++) A.push([2010,m,'1','VENCIMENTO LEI 11416/06',4367.68],[2010,m,'2','GRAT.ATIV.JUDIC. LEI 11416/06',2183.84],[2010,m,'3','VANTAGEM PECUNIÁRIA LEI 10698/03',59.87]);
+   const aq=(m,v)=>A.push([2010,m,'360','ADIC.QUALIF. POS GRAD.  LEI 11416/06',v,1]); aq(2,538.92); aq(3,327.58); aq(4,347.23); aq(5,327.58); aq(6,327.58);
+   const a=await roda('ficha_aq.xlsx',A,{PROGRESSAO:[{ini:'2010-01-01',fim:'',classe:'A',padrao:'1',origem:'relatorioOk',fonte:'CTC'}]},'2010-01-01','2010-06-30'), va=a.l.map(x=>x.AQ||0).join(' ');
+   ok(va==='211.34 327.58 327.58 327.58 327.58 327.58','AQ de 7,5%: atrasado vai ao mês anterior, acerto não infla o mês ('+va+')');
+   const B=[]; for(let m=7;m<=10;m++) B.push([2000,m,'800','VENCIMENTO - LEI 9.421/96',528.97],[2000,m,'801','ADICIONAL PADRAO JUDICIARIO',581.86],[2000,m,'802','GRATIFICACAO ATIV. JUDICIARIA',1057.94]);
+   const b=await roda('ficha_padrao.xlsx',B,{PROGRESSAO:[{ini:'2000-07-01',fim:'',classe:'B',padrao:'31',origem:'relatorio',fonte:'CTC'}]},'2000-07-01','2000-10-31');
+   ok(b.l.every(x=>x.esp&&Math.abs(x.VB-562.73)<0.02&&/acima do padrão da CTC/.test(x.aj))&&/^relatorioDif/.test(b.or),'padrão da CTC (classe trocada, 31 é da classe C) prevalece sobre o pago, com aviso ('+b.l.map(x=>x.VB).join(' ')+'; '+b.or+')');
+   ok(a.er.length+b.er.length===0,'AQ e padrão da CTC sem erro de JavaScript '+a.er.concat(b.er).join(' | ')); }
  // ---- relatórios de substituição (leiautes sintéticos): códigos variados, coluna de portaria antes das datas, dois arquivos somados
  { const RR=require(CALC+'/relatorios.js'); const pg=ls=>[{items:ls.flatMap((l,i)=>l.map(([str,x])=>({str,x,y:20+i*12,w:str.length*5})))}];
    const j=r=>r.map(x=>[x.cod,x.ini,x.fim].join(' ')).join('; ');
