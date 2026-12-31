@@ -70,10 +70,12 @@ Cada linha do mapa é um ano e cada quadrado, um mês, com a RBC do mês em reai
 
 Na última regressão (75 RBCs da DIPROF), a calculadora acertou 78% dos meses nos casos com ficha e 66% nos casos sem ficha, contra a certidão emitida. A maior parte das diferenças cai em pontos que dependem de decisão da DIPROF. Redobre a conferência nestes casos:
 
-- **Sem ficha financeira.** A RBC sai toda da tabela; AQ, 13,23% e função só entram se informados. O mês incompleto usa os dias do mês; RRCs antigas usavam 30.
+- **Sem ficha financeira.** A RBC sai toda da tabela; AQ, 13,23% e função só entram se informados. O mês incompleto usa os dias do mês; RRCs antigas usavam 30 (há uma regra para isso).
 - **Períodos de 1991 a 1994.** A prática da DIPROF para a função variou de mês a mês; a calculadora acerta de 12 a 51 meses por caso.
 - **Períodos de 1994 a 1999.** A RBC certificada pode ter usado a tabela, não o pago. Se a comparação apontar "ajuste a regra Tabela até", siga a orientação da chefia.
 - **Progressão paga com atraso.** A calculadora usa o padrão devido; RRCs antigas usaram o pago.
+- **Ficha e CTC com padrões diferentes.** Vale o padrão da CTC, e a linha da progressão avisa "a ficha pagou outro padrão". Confira na portaria. Para seguir a ficha, desmarque "Vale o padrão da CTC quando a ficha paga outro" nas regras.
+- **AQ com acerto no mesmo lançamento.** O AQ do mês sai do percentual sobre o vencimento; o percentual vem dos meses pagos com valor exato. O mapa mostra o ajuste.
 - **CTC lida por imagem.** Confira períodos, progressões e funções com a CTC; a leitura por imagem pode errar um dígito.
 - **Qualquer mês "sem causa identificada"** na comparação ou **ano laranja** no modo Contribuição.
 

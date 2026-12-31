@@ -16,7 +16,7 @@ const TIPOS_REL = ['PROGRESSAO','FUNCOES','SUBSTITUICOES','VPNI','ATS','AQ','V13
 const S = { devol:[], arquivos:[], recs:[], refs:{}, basePSO:{}, fichaInfo:{}, cats:{}, manual:[], res:null, etapa:1, abertos:{}, sel:null,
   rel:Object.fromEntries(TIPOS_REL.map(t=>[t,[]])), relArqs:[], esp:null, espBy:{}, cmp:null, ignorar:{}, ack:{}, anteriores:[], digitalizados:[] };
 const CC = (typeof RBCCert!=='undefined') ? RBCCert : null;
-const REGRA_IDS = ['vpniTabela','fcTabela','tabelaAte','divisor30Desde','fcAte','atsDesde','conferirDesde','ajuste1198Desde','ajuste1198Ate','gnDesde','gnSemVPIAte','divisorDiasDesde','gas','aqTrein','descontarFaltas','teto','tetoDesde','tetoAuto','semFichaTabela','gasAte','vpiTabela','gnFicha','passivoTabela'];
+const REGRA_IDS = ['vpniTabela','fcTabela','tabelaAte','divisor30Desde','fcAte','atsDesde','conferirDesde','ajuste1198Desde','ajuste1198Ate','gnDesde','gnSemVPIAte','divisorDiasDesde','gas','aqTrein','descontarFaltas','teto','tetoDesde','tetoAuto','semFichaTabela','gasAte','vpiTabela','gnFicha','passivoTabela','padraoDevido','aqPct','tabelaDias'];
 const NOME = { SUBSIDIO:'Subsídio (magistrado)', FC_PREV:'Função com opção de contribuição', VB:'Vencimento', DIF2886:'Diferença Leis 8.622/8.627', GEXTRA:'Gratificação extraordinária', GAJ:'GAJ', APJ:'Adicional padrão judiciário', REDUTOR:'Redutor', ATS:'Adicional por tempo de serviço', VPI:'VPI', VPI_DED:'Dedução de VPI', VPNI:'VPNI (quintos/décimos)', VPNI_JUD:'VPNI judicial', VPNI_JUD_SEM_PSS:'VPNI judicial (sem contribuição)', FC:'Função comissionada', SUBST:'Substituição', V1323_VB:'13,23% s/ vencimento', V1323_GAJ:'13,23% s/ GAJ', V1323_ATS:'13,23% s/ ATS', V1323_VPNI:'13,23% s/ VPNI', V1323_FC:'13,23% s/ função', AQ:'Adicional de qualificação', AQ_TREIN:'AQ-Treinamento', GAE:'GAE', GAS:'GAS', FALTAS:'Faltas', V1198:'11,98%', PSS:'Contribuição previdenciária (PSS)', GN:'Gratificação natalina (13º)', PASSIVO:'Passivo / exercício anterior', IGNORAR:'Não entra na RBC', CLASSIFICAR:'Não reconhecida' };
 const CURTO = { SUBSIDIO:'Subsídio', FC_PREV:'Função c/ PSS', VB:'Venc.', DIF2886:'Dif. 8622', GEXTRA:'Grat. extr.', GAJ:'GAJ', APJ:'APJ', REDUTOR:'Redutor', ATS:'ATS', VPI:'VPI', VPI_DED:'Ded. VPI', VPNI:'VPNI', VPNI_JUD:'VPNI jud.', FC:'Função', SUBST:'Subst.', V1323_VB:'13,23% VB', V1323_GAJ:'13,23% GAJ', V1323_ATS:'13,23% ATS', V1323_VPNI:'13,23% VPNI', V1323_FC:'13,23% FC', AQ:'AQ', AQ_TREIN:'AQ-Trein.', GAE:'GAE', GAS:'GAS', FALTAS:'Faltas', V1198:'11,98%' };
 const nome = c => NOME[c] || RBC.CAT[c] || c;
@@ -129,8 +129,8 @@ const REL = {
     dica:'Opcional. Sem relatório, vale a ficha: se houve AQ pago no mês, o direito é presumido e o valor devido é calculado pela tabela (até 2025, % do vencimento da Lei 11.416; desde 2026, valores de referência). O nível é deduzido do valor pago. Linhas preenchidas aqui têm prioridade sobre a ficha.'},
   V1323:{titulo:'13,23% (decisão judicial)', cols:[cIni,cFim], dica:'Períodos em que o 13,23% foi devido. Não vem de relatório: informe se houver.'}
 };
-const ORIGEM = { ficha:['ok','confere com o vencimento pago'], relatorio:['ok','do relatório'], relatorioOk:['ok','do relatório; confere com o vencimento pago'], corrigido:['att','ajustado pelo vencimento pago — confira'], leitura:['info','lido da imagem — confira'], incerta:['att','incerto — confira'], anterior:['ok','confere com a planilha da DIPROF (RBC anterior)'], presumida:['att','presumida: A1 no exercício, +1 padrão por ano — confira'], manual:['info','informado por você'] };
-function tagOrigem(r){ const o=ORIGEM[r.origem]; return o?`<span class="tag ${o[0]}"${r.dica?` title="Texto lido: ${esc(r.dica)}"`:''}>${o[1]}${r.origem==='corrigido'&&r.relOrig?' (relatório: '+esc(r.relOrig)+')':''}</span>`:''; }
+const ORIGEM = { ficha:['ok','confere com o vencimento pago'], relatorio:['ok','do relatório'], relatorioOk:['ok','do relatório; confere com o vencimento pago'], corrigido:['att','ajustado pelo vencimento pago — confira'], relatorioDif:['att','da CTC; a ficha pagou outro padrão — confira'], leitura:['info','lido da imagem — confira'], incerta:['att','incerto — confira'], anterior:['ok','confere com a planilha da DIPROF (RBC anterior)'], presumida:['att','presumida: A1 no exercício, +1 padrão por ano — confira'], manual:['info','informado por você'] };
+function tagOrigem(r){ const o=ORIGEM[r.origem]; return o?`<span class="tag ${o[0]}"${r.dica?` title="Texto lido: ${esc(r.dica)}"`:''}>${o[1]}${r.origem==='corrigido'&&r.relOrig?' (relatório: '+esc(r.relOrig)+')':r.origem==='relatorioDif'&&r.refFicha?' (ficha: '+esc(r.refFicha)+')':''}</span>`:''; }
 
 function celula(t,i,c,r){
   const [k,tp,lab,opc]=c, v=r[k], a=`data-t="${t}" data-i="${i}" data-c="${k}" aria-label="${esc(lab)}, linha ${i+1}"`;
@@ -341,7 +341,7 @@ function aplicarSugestoes(){
     // linha de relatório em texto: confere com o vencimento pago; se a ficha indicar outra referência, ajusta e avisa
     // CTC lida por imagem com classe/padrão: mesma conferência; sem mês de ficha para conferir, continua incerta
     const ctcImg=r.fonte==='CTC'&&(r.origem==='incerta'||r.origem==='anterior')&&r.classe&&r.padrao;
-    if(!r.ocr&&(r.origem==='relatorio'||r.origem==='relatorioOk'||r.origem==='corrigido'||ctcImg)&&r.ini&&!r.revogada){
+    if(!r.ocr&&(r.origem==='relatorio'||r.origem==='relatorioOk'||r.origem==='relatorioDif'||r.origem==='corrigido'||ctcImg)&&r.ini&&!r.revogada){
       const ref=vbFichaPara(r.ini,r.fim);
       if(!ref){   // sem ficha: a coluna CLASSE/PADRÃO da planilha da DIPROF (RBC anterior) é a outra fonte
         if(ctcImg||r.origem==='anterior'){ const ok=confAnterior(r); const o=ok?'anterior':'incerta'; if(r.origem!==o){ r.origem=o; mud=true; } }
@@ -356,7 +356,9 @@ function aplicarSugestoes(){
       // progressão paga com atraso: algum mês do período pagou o vencimento da referência do relatório
       if(!igual){ const k0=r.ini.slice(0,7), kf=r.fim?r.fim.slice(0,7):'9999-12';
         igual=S.res.linhas.some(l=>l.comp>k0&&l.comp<=kf&&l.fonte&&l.bruto&&l.bruto.VB>0&&Math.abs((E.vbTabela(BASE,r.cargo||cargo,orig[0],orig[1],l.comp+'-15')??-1)-l.bruto.VB)<0.02); }
-      const n=igual?{classe:orig[0],padrao:orig[1],origem:'relatorioOk',relOrig:undefined}:{classe:sg.classe,padrao:sg.padrao,origem:'corrigido',relOrig:orig.join(' ')};
+      // CTC em texto com padrão diferente do pago: a DIPROF certifica o padrão da CTC (4 RBCs do corpus); a página avisa
+      const dif=!igual&&!ctcImg&&r.fonte==='CTC'&&E.vbTabela(BASE,r.cargo||cargo,orig[0],orig[1],d)!=null; r.refFicha=dif?sg.classe+' '+sg.padrao:undefined;
+      const n=igual||dif?{classe:orig[0],padrao:orig[1],origem:dif?'relatorioDif':'relatorioOk',relOrig:undefined}:{classe:sg.classe,padrao:sg.padrao,origem:'corrigido',relOrig:orig.join(' ')};
       if(n.classe!==r.classe||n.padrao!==r.padrao||n.origem!==r.origem){ Object.assign(r,n); if(!n.relOrig) delete r.relOrig; mud=true; }
       continue;
     }
@@ -409,9 +411,23 @@ function progDaFicha(cargo,ini,fim){
     let sg=E.sugerirRef(BASE,cargo,l.comp+'-15','',l.bruto.VB), cg=cargo;
     if((!sg||sg.origem!=='ficha')&&cargo!=='MAGISTRADO') for(const c of CARGOS){ if(c===cargo) continue; const s2=E.sugerirRef(BASE,c,l.comp+'-15','',l.bruto.VB); if(s2&&s2.origem==='ficha'){ sg=s2; cg=c; break; } }
     if(!sg||sg.origem!=='ficha') continue;
-    pts.push({k:l.comp,classe:sg.classe,padrao:String(sg.padrao),cargo:cg});
+    pts.push({k:l.comp,classe:sg.classe,padrao:String(sg.padrao),cargo:cg,vb:l.bruto.VB});
   }
   if(!pts.length) return [];
+  // reajuste pago com atraso (ex.: Lei 12.774 em 2013): o vencimento não mudou e, na tabela nova, o mesmo valor é de um padrão
+  // mais baixo. Ninguém regride: vale o padrão do mês anterior, e o vencimento devido é o da tabela nova (S.reajAtraso)
+  S.reajAtraso=new Set();
+  for(let i=1;i<pts.length;i++){ const a=pts[i-1], b=pts[i], nx=p=>SEQ11416.indexOf(p.classe+'-'+(/^\d+$/.test(p.padrao)?+p.padrao:p.padrao)), ia=nx(a), ib=nx(b);
+    if(b.k<'2006-06'||a.cargo!==b.cargo||ia<0||ib<0||ib>=ia) continue;
+    // o padrão que tinha esse vencimento na tabela anterior, igual ou acima do que o servidor já tinha
+    let r=null; for(let m=1;m<=18&&!r;m++){ const x=E.sugerirRef(BASE,b.cargo,RBC.addM(b.k,-m)+'-15','',b.vb); if(x&&x.origem==='ficha'&&nx({classe:x.classe,padrao:String(x.padrao)})>=ia) r=x; }
+    if(!r) continue; let [cl,pd]=[r.classe,String(r.padrao)], ir=nx({classe:cl,padrao:pd});
+    // progressão anual: 12 meses no mesmo padrão, avança um
+    let j=i-1; while(j>0&&pts[j-1].cargo===a.cargo&&pts[j-1].classe===a.classe&&pts[j-1].padrao===a.padrao) j--;
+    const meses=(+b.k.slice(0,4)-+pts[j].k.slice(0,4))*12+(+b.k.slice(5,7)-+pts[j].k.slice(5,7));
+    if(meses>=12&&ir===ia&&ir<SEQ11416.length-1) [cl,pd]=SEQ11416[ir+1].split('-');
+    const dv=E.vbTabela(BASE,b.cargo,cl,pd,b.k+'-15'); if(!(dv>b.vb+0.02)) continue;
+    b.classe=cl; b.padrao=pd; S.reajAtraso.add(b.k); }
   // outro cargo só vale como vínculo próprio se aparecer em pelo menos 6 meses seguidos (evita acerto casual de valor)
   for(let i=0;i<pts.length;){ let j=i; while(j<pts.length&&pts[j].cargo===pts[i].cargo) j++; if(pts[i].cargo!==cargo&&j-i<6) pts.splice(i,j-i); else i=j; }
   if(!pts.length) return [];
@@ -623,7 +639,7 @@ function calc(){ ajustarCargo();
 function padraoDevidoAplica(k,vbPago){
   if(S.ctc&&S.ctc.efeitoProgDesde&&k<S.ctc.efeitoProgDesde.slice(0,7)) return false;   // retificação com prescrição: antes do efeito financeiro vale o que foi pago
   const d=k+'-15', pr=S.rel.PROGRESSAO.filter(r=>!r.revogada&&r.ini&&r.ini<=ultimoDia(k)&&(!r.fim||r.fim>=k+'-01'));
-  if(!pr.length||!pr.every(r=>r.origem==='relatorio'||r.origem==='relatorioOk')) return false;
+  if(!pr.length||!pr.every(r=>/^relatorio/.test(r.origem||''))) return false;
   const cg=pr[pr.length-1].cargo||$('cargo').value; if(!cg) return false;
   for(let m=0;m<=18;m++){ const s=E.sugerirRef(BASE,cg,RBC.addM(k,-m)+'-15','',vbPago); if(s&&s.origem==='ficha') return true; }
   return false;
@@ -640,11 +656,13 @@ function limitarRetroativos(){
   for(const [k,m] of Object.entries(porMes)){
     const l=S.res.linhas.find(x=>x.comp===k), e=S.espBy[k]; if(!l||!e||!l.fonte||!(e.inc.VB>0)) continue;
     // padrão confirmado: o vencimento da ficha antes do retroativo, ou o vencimento final, é o da tabela devida
-    const vbOrig=RBC.r2((l.v.VB||0)-(m.cats.VB||0));
-    if(!(Math.abs(vbOrig-e.inc.VB)<0.02||Math.abs((l.v.VB||0)-e.inc.VB)<0.02)) continue;
+    const rg0=getRegras(), f1198=k>='1996-01'&&rg0.ajuste1198Desde&&k>=rg0.ajuste1198Desde&&k<=(rg0.ajuste1198Ate||'')?1.1198:1;   // no log o atrasado está sem os 11,98%
+    const vbOrig=RBC.r2((l.v.VB||0)-(m.cats.VB||0)*f1198);
+    const lei96=k<'1997-01'&&[...m.pagoEm].every(x=>x>='1997-01');   // atrasado da Lei 9.421/96 (efeitos a partir de 01/1997)
+    if(!(Math.abs(vbOrig-e.inc.VB)<(lei96?0.06:0.02)||Math.abs((l.v.VB||0)-e.inc.VB)<0.02)) continue;
     // o motor distribuiu o retroativo como diferença de nível (progressão paga com atraso, "fonteNivel"): a progressão deduzida
     // da ficha começa no mês do pagamento, então a tabela do mês ainda tem o padrão anterior — o retroativo vale
-    if(m.nivel&&(l.v.VB||0)>e.inc.VB+0.02) continue;   // (se o vencimento final já é o da tabela, o excesso está nas outras parcelas: limita)   // (se o vencimento final já é o da tabela, o excesso está nas outras parcelas: limita)
+    if(m.nivel&&!lei96&&(l.v.VB||0)>e.inc.VB+0.02) continue;   // (se o vencimento final já é o da tabela, o excesso está nas outras parcelas: limita)   // (se o vencimento final já é o da tabela, o excesso está nas outras parcelas: limita)
     const soma=o=>TAB.reduce((a,c)=>a+(o[c]||0),0);
     if(soma(l.v)<=soma(e.inc)+0.05) continue;
     if(!l.vFicha) l.vFicha=l.v; l.v=Object.assign({},l.v);
@@ -654,6 +672,35 @@ function limitarRetroativos(){
   }
 }
 function vpniPagaDepois(k){ return S.recs.some(r=>r.comp>k&&r.v>0&&/(EX(ERC[IÍ]CIOS?)?\.?\s*ANT|D\.?E\.?A\b)/i.test(r.desc||'')&&/D[EÉ]CIMOS|QUINTOS|VPNI/i.test(r.desc||'')); }
+// mês em que o período começa ou termina
+function bordaMes(k){ return k===(iniEf()||'').slice(0,7)||k===(fimEf()||'').slice(0,7); }
+// percentual do AQ por mês, quando o que a folha pagou (todas as linhas do mês) é exatamente um percentual legal do vencimento pago
+function pctAQ(){
+  const m={}; for(const r of S.recs){ if(r.folha!=='N') continue; const c=RBC.classify(r.cod,r.desc); if(c!=='VB'&&c!=='AQ') continue; const o=m[r.comp]=m[r.comp]||{VB:0,AQ:0,n0:0}; if(c==='VB'){ if(!r.seq) o.VB+=r.v; } else { o.AQ+=r.v; if(!r.seq) o.n0+=r.v; } }
+  const out={}; for(const k in m){ const o=m[k]; if(!(o.VB>0)||!(o.AQ>0)) continue; for(const a of [o.n0,o.AQ]){ const p=Math.round(a/o.VB*200)/2; if(a>0&&p>=5&&p<=15&&Math.abs(RBC.r2(o.VB*p/100)-a)<=0.02){ out[k]=p; break; } } }
+  return out;
+}
+// AQ devido no mês = percentual × vencimento devido. A folha às vezes lança no mesmo valor o AQ do mês e um acerto, e o motor
+// não acha o mês do pagamento: o percentual vem dos meses em que o valor pago é exato
+function aplicarAQ(){
+  S.aqPct=null; if(getRegras().aqPct===false) return;
+  const pct=pctAQ(), ks=Object.keys(pct).sort(); if(!ks.length) return;
+  S.aqPct=new Set(S.res.linhas.filter(l=>pct[l.comp]).map(l=>l.comp));
+  { // atrasado do AQ anterior ao primeiro mês pago inteiro: vai aos meses imediatamente anteriores, pelo percentual do mês
+    const k0=ks[0], p=pct[k0], ant=S.res.linhas.filter(l=>l.comp<k0&&l.comp>='2006-06'&&(l.fonte||(l.bruto&&l.bruto.VB>0))&&l.v.VB>0);
+    let pool=S.res.linhas.reduce((a,l)=>a+(l.comp<k0?(l.v.AQ||0):0),0)+(S.res.pend||[]).filter(x=>x.cat==='AQ'&&x.comp<k0).reduce((a,x)=>a+x.valor,0);
+    if(pool>0.02){ for(const l of S.res.linhas) if(l.comp<k0&&l.v.AQ){ l.v=Object.assign({},l.v); delete l.v.AQ; l.__aq=1; }
+      for(let i=ant.length-1;i>=0&&pool>0.02;i--){ const l=ant[i], pg=RBC.r2((l.bruto&&l.bruto.VB>0?l.bruto.VB:l.v.VB)*p/100), f=pool>=pg*0.98?1:pool/pg; l.v=Object.assign({},l.v,{AQ:RBC.r2(l.v.VB*p/100*f)}); l.__aq=1; pool-=pg; }
+      for(const l of S.res.linhas) if(l.__aq){ delete l.__aq; const t=RBC.r2(Object.values(l.v).reduce((x,y)=>x+y,0)); if(Math.abs(t-l.total)<0.005) continue; l.total=t; (l.ajustes=l.ajustes||[]).push(`AQ de ${String(p).replace('.',',')}% pago com atraso`); l.pssCalc=RBC.pssDevida(l.total,l.comp,getRegras().teto); l.dif=RBC.r2(l.pssFicha-l.pssCalc); } } }
+  for(const l of S.res.linhas){
+    if(!l.fonte||l.daTabela||!(l.v.VB>0)) continue; let p=pct[l.comp];
+    if(p==null){ let a=null,d=null; for(const k of ks){ if(k<l.comp) a=k; else { d=k; break; } } if(!a||!d||pct[a]!==pct[d]) continue; p=pct[a]; S.aqPct.add(l.comp); }
+    const dev=RBC.r2(l.v.VB*p/100); if(Math.abs(dev-(l.v.AQ||0))<=0.03) continue;
+    if(!l.vFicha) l.vFicha=l.v; l.v=Object.assign({},l.v,{AQ:dev}); l.total=RBC.r2(Object.values(l.v).reduce((x,y)=>x+y,0));
+    (l.ajustes=l.ajustes||[]).push(`AQ de ${String(p).replace('.',',')}% sobre o vencimento do mês`);
+    l.pssCalc=RBC.pssDevida(l.total,l.comp,getRegras().teto); l.dif=RBC.r2(l.pssFicha-l.pssCalc);
+  }
+}
 function aplicarTabelaAntiga(){
   const ate=getRegras().tabelaAte; if(!ate||!S.esp||!S.res) return;
   for(const l of S.res.linhas){
@@ -674,6 +721,11 @@ function aplicarTabelaAntiga(){
   //  - função e redutor até a data em que a função integrava a base (nov/1998): pela tabela
   //  - mês sem vencimento na ficha (opção pela FC integral, por exemplo): parcelas do cargo efetivo pela tabela
   const rg=getRegras();
+  // mês quebrado do ingresso ou do desligamento pago pela tabela anterior (ex.: 9/31 do vencimento sem o reajuste): padrão devido, nos mesmos dias
+  for(const l of S.res.linhas){ const e=S.espBy[l.comp];
+    if(rg.padraoDevido===false||l.daTabela||!e||!e.vCheio||!bordaMes(l.comp)||!(l.v.VB>0)||!(e.inc.VB>l.v.VB+0.01)||!(e.vCheio.VB>e.inc.VB+0.01)||!padraoDevidoAplica(l.comp,RBC.r2(l.v.VB*e.vCheio.VB/e.inc.VB))) continue;
+    l.vFicha=l.v; l.v=Object.assign({},l.v); for(const c of ['VB','GAJ']) if(e.inc[c]>0) l.v[c]=e.inc[c];
+    l.total=RBC.r2(Object.values(l.v).reduce((a,b)=>a+b,0)); (l.ajustes=l.ajustes||[]).push('vencimento e GAJ pelo padrão devido (progressão ou reajuste pago com atraso)'); l.pssCalc=RBC.pssDevida(l.total,l.comp,rg.teto); l.dif=RBC.r2(l.pssFicha-l.pssCalc); }
   for(const l of S.res.linhas){
     if(l.daTabela||!l.fonte) continue; const e=S.espBy[l.comp]; if(!e) continue;
     const v=Object.assign({},l.v), aj=[];
@@ -683,13 +735,21 @@ function aplicarTabelaAntiga(){
     // quintos/décimos reconhecidos na CTC, não pagos no mês e pagos depois como exercício anterior: devidos no mês de origem
     else if(rg.vpniTabela!==false && l.comp<'1997-01' && e.vpniFuncao && e.inc.VPNI>0 && !l.v.VPNI && !l.v.VPNI_JUD && vpniPagaDepois(l.comp)){ v.VPNI=e.inc.VPNI; aj.push(`VPNI da CTC (${e.vpniFuncao.fr} da função paga na época), paga depois como exercício anterior`); }
     if(rg.fcTabela!==false && l.comp<=rg.fcAte && (e.v.FC!=null||e.v.SUBST!=null) && [...S.rel.FUNCOES,...S.rel.SUBSTITUICOES].some(r=>r.fonte!=='CTC')){ set(['FC','SUBST','REDUTOR']); aj.push('função e redutor pela tabela'); }
+    // quintos judiciais antes de 12/1999: devidos conforme a CTC, ainda que a folha tenha pagado menos (administrativos: segue a ficha)
+    if(rg.vpniTabela!==false && !aj.length && l.comp<'1999-12' && S.rel.VPNI.some(r=>/JUD/i.test(r.natureza||'')&&r.ini&&r.ini.slice(0,7)<=l.comp)){ const d=(e.inc.VPNI||0)+(e.inc.VPNI_JUD||0), pg=(l.v.VPNI||0)+(l.v.VPNI_JUD||0); if(d>pg+0.05){ set(['VPNI','VPNI_JUD']); aj.push('VPNI reconhecida na CTC, paga a menor na ficha'); } }
+    // (função e substituição da CTC: valem no mês do exercício quando a folha pagou outro valor; diferença de até um dia no pro rata fica como a folha pagou)
+    if(rg.vpniTabela!==false && !aj.length && l.comp>='2006-01' && !l.v.VPNI && !l.v.VPNI_JUD && e.inc.VPNI>0 && S.res.linhas.some(x=>x.comp>l.comp&&x.fonte&&Math.abs((x.v.VPNI||0)-e.vCheio.VPNI)<0.02)){ set(['VPNI']); aj.push('VPNI reconhecida na CTC, paga só depois'); }
+    if(rg.fcTabela!==false && l.comp>='1994-07' && l.comp<=rg.fcAte && !aj.length && S.rel.FUNCOES.length && ((l.v.FC||0)>0.5||(e.inc.FC||0)>0.5) && Math.abs((e.inc.FC||0)-(l.v.FC||0))>Math.max(0.5,(e.vCheio&&e.vCheio.FC>(e.inc.FC||0)+0.5?e.vCheio.FC*0.02:0)) && (e.inc.FC!=null||!S.rel.FUNCOES.some(r=>r.ini&&r.ini.slice(0,7)<=l.comp&&(!r.fim||r.fim.slice(0,7)>=l.comp)))){ set(['FC']); aj.push('função pelo período da CTC'); }
+    if(rg.fcTabela!==false && l.comp<=rg.fcAte && !aj.length && S.rel.SUBSTITUICOES.length && Math.abs((e.inc.SUBST||0)-(l.v.SUBST||0))>0.02){ set(['SUBST']); aj.push('substituição no mês do exercício (CTC)'); }
     // mês em que começa a opção pela FC integral (vencimento pago em parte; no mês seguinte, sem vencimento): também pela tabela
     const prox=S.res.linhas.find(x=>x.comp===RBC.addM(l.comp,1)), iniOpcao=prox&&prox.fonte&&!(prox.bruto&&prox.bruto.VB>0)&&l.bruto&&l.bruto.VB>0&&e.inc.VB>l.bruto.VB+0.01&&l.comp!==(fimEf()||'').slice(0,7);
-    if((!(l.bruto&&l.bruto.VB>0)||iniOpcao) && e.v.VB){ set(['VB','GAJ','APJ','DIF2886','GEXTRA','REDUTOR']); aj.push(iniOpcao?'início da opção pela função integral: cargo efetivo pela tabela':'sem vencimento na ficha: cargo efetivo pela tabela'); }
+    if((!(l.bruto&&l.bruto.VB>0)||iniOpcao) && e.v.VB){ set(['VB','GAJ','APJ','DIF2886','GEXTRA','REDUTOR']); for(const c of ['VPI','ATS','GAE']) if(e.inc[c]>0) v[c]=e.inc[c]; aj.push(iniOpcao?'início da opção pela função integral: cargo efetivo pela tabela':'sem vencimento na ficha: cargo efetivo pela tabela'); if(!v.AQ&&v.VB>0){ const z=vizinhoComFicha(l.comp), b=z&&z.bruto||{}; if(b.AQ>0) v.AQ=RBC.r2(v.VB*b.AQ/b.VB); } }
     // progressão paga com atraso: a folha pagou um valor de tabela de outro padrão (ou da tabela anterior) e o relatório/CTC
     // dá o padrão devido. A DIPROF usa o padrão devido (planilha "Progressão real"; 2 RBCs certificadas). Só com progressão
     // de relatório/CTC conferida, e só se o vencimento pago é valor de tabela (falta ou pro rata não disparam)
-    else if(rg.padraoDevido!==false && l.v.VB>0 && e.inc.VB>l.v.VB+0.01 && padraoDevidoAplica(l.comp,l.v.VB)){ set(['VB','GAJ','APJ','DIF2886','GEXTRA']); aj.push('vencimento e GAJ pelo padrão devido (progressão ou reajuste pago com atraso)'); }
+    else if(rg.padraoDevido!==false && l.v.VB>0 && e.inc.VB>l.v.VB+0.01 && ((S.reajAtraso&&!S.rel.PROGRESSAO.length&&S.reajAtraso.has(l.comp))||padraoDevidoAplica(l.comp,l.v.VB))){ set(['VB','GAJ','APJ','DIF2886','GEXTRA',...(l.v.REDUTOR?['REDUTOR']:[]),...(l.v.ATS>0&&e.inc.ATS>l.v.ATS?['ATS']:[]),...(l.v.GAE>0&&e.inc.GAE>l.v.GAE?['GAE']:[])]); aj.push('vencimento e GAJ pelo padrão devido (progressão ou reajuste pago com atraso)'); }
+    // o inverso: a folha pagou acima do padrão da CTC (padrão corrigido depois, ou progressão no meio do mês paga cheia)
+    else if(rg.padraoDevido!==false && e.inc.VB>0 && l.v.VB>e.inc.VB+0.01 && (padraoDevidoAplica(l.comp,e.inc.VB)||(e.vCheio&&Math.abs(e.vCheio.VB-l.v.VB)<0.02&&padraoDevidoAplica(l.comp,e.vCheio.VB)))){ set(['VB','GAJ','APJ','DIF2886','GEXTRA',...(l.v.REDUTOR?['REDUTOR']:[]),...(l.v.ATS?['ATS']:[])]); aj.push('vencimento pago acima do padrão da CTC: vale o padrão certificado'); }
     // VPI (Lei 10.698/2003) devida de abr/2016 a dez/2018 e não paga na folha a partir de ago/2016: as RBCs da DIPROF
     // emitidas desde 2025 incluem o valor da tabela (6 casos; as de 2024 não incluíam)
     // VPI devida até 31/12/2018 (STJ, REsp 2.085.675; absorção pela Lei 13.317/2016 só em 01/2019); em 07/2016 a folha pagou até o dia 20
@@ -733,7 +793,7 @@ function aplicarTabelaAntiga(){
       if(m<0) continue;
       // meses já postos no padrão devido (progressão paga com atraso): o exercício anterior é o pagamento dessa diferença;
       // neles só entra o que o padrão devido não refez (AQ, ATS…), e a distribuição para no primeiro mês antes deles
-      const PD=/pelo padrão devido/, PDC=['VB','GAJ','APJ','DIF2886','GEXTRA'];
+      const PD=/pelo padrão devido/, PDC=['VB','GAJ','APJ','DIF2886','GEXTRA','GAE'];
       const planejar=m=>{ const novo=ls[m]; let resto=valor; const plano=[]; let viuPD=false, paradaPD=false;
         for(let i=m-1;i>=0&&i>=m-24&&resto>0.005;i--){ const l=ls[i]; if(!l.fonte) break;
           const pd=(l.ajustes||[]).some(a=>PD.test(a)); if(pd) viuPD=true; else if(viuPD){ paradaPD=true; break; }
@@ -754,6 +814,7 @@ function aplicarTabelaAntiga(){
       for(const p of ps) S.passivoAuto[p.id]={meses:plano.map(x=>x.l.comp).sort(), pago:valor, nivel:novo.comp};
     }
   }
+  aplicarAQ();
   // 13º recalculado sobre a remuneração final do mês-base
   for(const g of S.res.gns){ if(g.daFicha) continue; const lb=S.res.linhas.find(x=>x.comp===g.baseComp); if(!lb) continue;
     let b=lb.total; if(g.obs==='sem VPI') b=RBC.r2(b-(lb.v.VPI||0)-(lb.v.VPI_DED||0)); g.base=b; g.valor=RBC.r2(b*g.avos/12); }
@@ -769,9 +830,18 @@ function aplicarTabelaAntiga(){
     l.total=RBC.r2(Object.values(l.v).reduce((a,b)=>a+b,0)); l.daTabela=true; l.borda=true;
     l.pssCalc=RBC.pssDevida(l.total,l.comp);
   }
+  // com ficha: 13º cuja base é o mês quebrado do ingresso, ou do ano do desligamento: remuneração do mês inteiro (3 RBCs de 2025)
+  if(S.recs.length){ const cheio=(l,semVPI)=>{ const e=S.espBy[l.comp]; if(!e||!e.vCheio||!(e.vCheio.VB>0)||!(l.v.VB>0)||!(e.vCheio.VB>l.v.VB+0.01)) return null;
+      const f=e.vCheio.VB/l.v.VB, z=l===S.res.linhas[0]?S.res.linhas[1]:S.res.linhas[S.res.linhas.length-2]; let t=0;
+      for(const c in l.v) if(!(semVPI&&/^VPI/.test(c))) t+=e.vCheio[c]>0?e.vCheio[c]:c==='AQ'&&z&&z.v.AQ>0&&z.v.VB>0?RBC.r2(e.vCheio.VB*z.v.AQ/z.v.VB):RBC.r2(l.v[c]*f); return RBC.r2(t); };
+    const l0=S.res.linhas[0], l1=S.res.linhas[S.res.linhas.length-1];
+    for(const g of S.res.gns){ if(g.daFicha) continue; let b=null, lb=null;
+      if(l0&&g.baseComp===l0.comp&&l0.comp===(iniEf()||'').slice(0,7)&&+iniEf().slice(8)>1) lb=l0;
+      else if(l1&&g.ano===l1.comp.slice(0,4)&&l1.comp===(fimEf()||'').slice(0,7)&&g.ano>='2003') lb=l1;
+      if(lb&&(b=cheio(lb,g.obs==='sem VPI'))){ g.baseComp=lb.comp; g.base=b; g.valor=RBC.r2(b*g.avos/12); g.obs=(g.obs?g.obs+'; ':'')+'base: mês inteiro'; } } }
   // 13º do ano do desligamento: remuneração do mês da exoneração, integral (Lei 8.112, art. 65), como faz a DIPROF
   { const lf=ls[ls.length-1], fim=fimEf();
-    if(lf&&lf.borda&&fim&&lf.comp===fim.slice(0,7)){ const dv=RBC.divisor(lf.comp), dF=Math.min(+fim.slice(8,10),dv);
+    if(lf&&lf.borda&&fim&&lf.comp===fim.slice(0,7)){ const dv=rg.tabelaDias!==false&&lf.comp>='1994-07'?new Date(+lf.comp.slice(0,4),+lf.comp.slice(5,7),0).getDate():RBC.divisor(lf.comp), dF=Math.min(+fim.slice(8,10),dv);
       const g=S.res.gns.find(x=>x.ano===lf.comp.slice(0,4)&&!x.daFicha);
       if(g&&dF>0&&dF<dv){ g.baseComp=lf.comp; g.base=RBC.r2(lf.total*dv/dF); g.valor=RBC.r2(g.base*g.avos/12); g.obs=(g.obs?g.obs+'; ':'')+'base: mês do desligamento integral'; } } }
 }
@@ -919,6 +989,8 @@ function pendAutoMotivo(p){
     return 'VPI de ago/2016 a dez/2018 paga depois: a RBC já tem a VPI nesses meses (regra "VPI pela tabela")';
   // VPI sem mês paga entre 07/2016 e 12/2018 num mês que a regra já completou pela tabela
   if(p.cat==='VPI'&&p.comp>='2016-07'&&p.comp<='2018-12'&&getRegras().vpiTabela!==false){ const l=R.linhas.find(x=>x.comp===p.comp); if(l&&(l.ajustes||[]).some(a=>/^VPI (pela|completada)/.test(a))) return 'VPI do mês já completada pela tabela (regra "VPI pela tabela")'; }
+  // AQ do mês já calculado pelo percentual, ou atrasado levado aos meses anteriores ao primeiro mês inteiro
+  if(p.cat==='AQ'&&S.aqPct&&S.aqPct.size&&getRegras().aqPct!==false&&(S.aqPct.has(p.comp)||p.comp<[...S.aqPct].sort()[0])) return 'AQ do mês já calculado pelo percentual sobre o vencimento (regra "AQ pelo percentual")';
   return '';
 }
 function contagens(){

@@ -83,7 +83,9 @@ async function rodar(b, id, c) {
     await p.evaluate(sv => { const $ = id => document.getElementById(id);
       if (sv.cargo && !$('cargo').value) $('cargo').value = sv.cargo;
       if (sv.especialidade && !$('especialidade').value) { $('especialidade').value = sv.especialidade; $('espDesde').disabled = false; if (sv.espDesde) $('espDesde').value = sv.espDesde; }
-      if (sv.inicio) $('inicio').value = sv.inicio; if (sv.fim) $('fim').value = sv.fim; }, s);
+      // data deduzida no mesmo mês da do gabarito (ou até 5 dias): vale a da página, que vem da CTC; o gabarito muitas vezes só tem o mês
+      const perto = (x, y) => x && y && (x.slice(0, 7) === y.slice(0, 7) || Math.abs(new Date(x) - new Date(y)) <= 5 * 864e5);
+      if (sv.inicio && !perto($('inicio').value, sv.inicio)) $('inicio').value = sv.inicio; if (sv.fim && !perto($('fim').value, sv.fim)) $('fim').value = sv.fim; }, s);
     await p.evaluate(() => window.__RBC_CALC());
     await p.waitForFunction(() => window.__RBC_STATE.res, null, { timeout: 120000 });
   } else {
@@ -177,7 +179,7 @@ async function rodar(b, id, c) {
   const ids = fs.readdirSync(DIR).filter(n => fs.existsSync(path.join(DIR, n, 'caso.json')) && (!SO.length || SO.includes(n))).sort();
   if (!ids.length) throw new Error('Nenhum caso em ' + DIR);
   const base = fs.existsSync(path.join(DIR, '_linha_base.json')) ? JSON.parse(fs.readFileSync(path.join(DIR, '_linha_base.json'))) : {};
-  const b = await chromium.launch(); const out = {};
+  const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}); const out = {};
   const PAR = +((args.find(a => a.startsWith('--par=')) || '--par=1').slice(6));
   const QUIET = args.includes('--resumo');
   const fila = ids.slice();

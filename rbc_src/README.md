@@ -249,3 +249,28 @@ Regressões que ficam (5 meses, explicadas): pro rata com divisor 30 em RRC anti
 - **Função e substituição fora da base (30/12/2026, `separarForaBase`):** depois de `fcAte` (nov/1998), pago ≠ esperado nessas parcelas não conta como diferença na "Remuneração esperada × paga" nem no mapa; aparece só como informação e, no Excel, como "Fora da base do PSS". Exceção: mês com função com opção de contribuição (`FC_PREV`). A RBC não muda: a regra já valia no cálculo.
 - **Quintos antes de 1997 (30/12/2026):** a base não tem tabela de quintos/décimos anterior a 1997. A parcela esperada passa a ser a fração (n/5) da gratificação da função paga na ficha na época; o código da CTC (ex.: FC-03) é o da Lei 9.421/96 e não serve para a tabela antiga. Entra na RBC só quando há reconhecimento na CTC, a ficha não pagou no mês e pagou depois como exercício anterior (`vpniPagaDepois`), sempre com aviso. Conferido em 1 caso: o valor pago depois fecha ao centavo com 1/5 da função. A RBC certificada desse caso usou outro valor (1/10 da FC-03 de 1997): **regra a confirmar com a DIPROF.**
 - **Rescisão na folha seguinte (`recsCalc`):** mês do desligamento sem ficha e vencimento do mês seguinte igual ao do anterior pelos dias trabalhados (±1%): a folha seguinte é tratada como a do desligamento. Antes o mês saía da tabela, sem a função.
+
+### Revisão com o corpus do processo SEI 0000775-34.2024 (31/12/2026)
+
+31 casos com gabarito legível (35 pastas; documentos digitalizados sem texto ficaram de fora). Entrada única (`--tudo`).
+
+| Rodada | Meses iguais | 13º |
+|---|---|---|
+| versão publicada em 30/12/2026 | 1.753/2.495 | 130/188 |
+| esta versão | **1.899/2.495** | **133/188** |
+
+147 meses passaram a bater e 1 deixou de bater (mês com progressão no meio e exercício anterior pago depois). Um 13º de 2008 deixou de bater e quatro passaram: a base do ano do desligamento agora é a do mês inteiro da saída.
+
+- **Erro corrigido em `aqDaFicha`:** atrasado de AQ levado a mês anterior a 06/2006 (antes da Lei 11.416/2006) derrubava a remuneração esperada do caso inteiro, sem aviso ao usuário.
+- **AQ pelo percentual (`aqPct`, `aplicarAQ`):** a folha lança no mesmo valor o AQ do mês e um acerto, e o motor deixava tudo "sem mês". O percentual vem dos meses em que o valor pago é exato; o AQ do mês é percentual × vencimento devido; o atrasado anterior ao primeiro mês inteiro vai aos meses imediatamente anteriores.
+- **Padrão da CTC (`padraoDevido`):** vale também quando a ficha paga acima dele ou quando nenhum mês pagou aquele padrão (origem `relatorioDif`, com aviso na linha). Inclui redutor, anuênio, GAE e o mês quebrado do ingresso ou da saída.
+- **Reajuste de 2013 sem CTC (`reajAtraso`):** o vencimento não muda e, na tabela nova, passa a ser o de um padrão mais baixo. A progressão deduzida da ficha não regride.
+- **Classe trocada na CTC (Lei 9.421/96):** padrões 11 a 35 valem pelo número.
+- **Mês sem vencimento na ficha:** a tabela passa a trazer também AQ, VPI, anuênio e GAE.
+- **CTC até 11/1998:** função e substituição valem no mês do exercício quando a folha pagou outro valor. Quintos **judiciais** antes de 12/1999: conforme a CTC. Administrativos: segue a ficha.
+- **Pro rata da tabela (`tabelaDias`):** pelos dias do mês desde 07/1994 (antes, 30 até 2017). A ficha paga em mês quebrado continua como foi paga.
+- **13º:** base de mês quebrado (ingresso ou desligamento) é a remuneração do mês inteiro, também com ficha.
+- `regressao.js`: aceita `CHROMIUM`; em `--tudo`, mantém a data lida pela página quando é do mesmo mês da do gabarito ou fica a até 5 dias.
+
+Sem mudança, porque os casos se contradizem (perguntas à DIPROF): GAS na base até 15/04/2014 (1 caso inclui, 1 exclui); 1/30 da tabela de 2013 em 31/12/2012 (2 incluem, 2 não); 11/30 ou dias do mês na saída em RBC de 2005; valor do 1/5 anterior a 1997.
+
